@@ -24,7 +24,7 @@ test.after(() => { console.error = quiet; });
 const USERS = { anna: { id: 7, pw: 'a' }, bert: { id: 8, pw: 'b' } };
 let server;
 function resetServer() {
-  server = { saves: {}, uploads: [], tokens: new Map(), failLoad: false, loadNull: false, saveStatus: 0, offline: false, accountIdOverride: null };
+  server = { saves: {}, revs: {}, uploads: [], tokens: new Map(), failLoad: false, loadNull: false, saveStatus: 0, offline: false, accountIdOverride: null };
 }
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (url, config = {}) => {
@@ -46,14 +46,18 @@ globalThis.fetch = async (url, config = {}) => {
   if (path === '/game/load') {
     if (server.failLoad) return json(503, { error: 'Datenbank nicht erreichbar.' });
     const save = server.loadNull ? null : server.saves[userId] ?? null;
-    return json(200, { gameData: save, account: account(userId) });
+    return json(200, { gameData: save, revision: server.revs[userId] ?? 0, account: account(userId) });
   }
   if (path === '/game/save') {
     if (server.saveStatus === 401) { server.tokens.delete(auth); return json(401, { error: 'Sitzung abgelaufen.' }); }
     if (server.saveStatus) return json(server.saveStatus, { error: 'Save abgelehnt.' });
+    // Compare-and-Swap wie backend/routes/game.js (Fix-Welle 6)
+    const rev = server.revs[userId] ?? 0;
+    if (body.baseRevision !== rev) return json(409, { error: 'Konflikt', code: 'revision-conflict', revision: rev, gameData: server.saves[userId] ?? null });
     server.saves[userId] = body.gameData;
+    server.revs[userId] = rev + 1;
     server.uploads.push({ userId, owner: body.gameData.owner, clicks: body.gameData.stats.manualClicks });
-    return json(200, { ok: true, account: account(userId) });
+    return json(200, { ok: true, revision: rev + 1, account: account(userId) });
   }
   return json(404, { error: 'unbekannt' });
 };

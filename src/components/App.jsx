@@ -1,8 +1,10 @@
 import { onMount, onCleanup, createSignal } from 'solid-js';
-import { state, setState, saveState, log as gameLog, normalizeState, totalBuildings, techCount, forceCloudSync, snapshotState, getTech, BUY_AMOUNTS, uploadSave, reconcileCloud, canUploadToCloud, isCloudReady, sessionEnded, suspendSaving, savingSuspended, ACTIVE_SLOT } from '../store/gameState.js';
+import { state, setState, saveState, log as gameLog, totalBuildings, techCount, forceCloudSync, snapshotState, getTech, BUY_AMOUNTS, uploadSave, reconcileCloud, canUploadToCloud, isCloudReady, sessionEnded, suspendSaving, savingSuspended, ACTIVE_SLOT, onSaveConflict, pendingSaveConflict, resolveConflictWithCloud, resolveConflictKeepLocal, disposeSaving } from '../store/gameState.js';
 import { computeBonuses, estimateRatesSnapshot, currentBonuses, currentRates, clickValue } from '../store/bonuses.js';
 import { processTick } from '../engine/tick.js';
-import { applyLoadedSave, catchUpOffline } from '../store/loadedSave.js';
+import { applyLoadedSave, catchUpOffline, prepareLoadedSave } from '../store/loadedSave.js';
+import { startAfterCloudLoad, cloudLoadFailed } from '../lib/mountGuard.js';
+import { getTabLock } from '../lib/tabLock.js';
 import {
   purchaseBuilding, sellBuilding, purchaseTech, purchaseProject, doPrestigeReset, buyChronicle, foundColony, upgradeColony,
   upgradeAllColonies, setColonyFocus, launchMission, setDoctrine, setOperationsMode, activateProtocol, prestigeGain,
@@ -270,30 +272,120 @@ export default function App() {
     const entry = findLocalEntry(key);
     if (!entry || !canAdoptEntry(entry, ACTIVE_SLOT)) { showToast('Dieser Spielstand kann nicht in dieses Konto übernommen werden.', 'warn'); return; }
     if (!canUploadToCloud()) { showToast('Übernehmen geht erst, wenn der Cloud-Stand dieses Kontos geladen ist.', 'warn', true); return; }
+    let prepared = null;
     const r = await adoptLocalSave({
       entry,
       confirm: () => confirmModal(ADOPT_TITLES[entry.kind] || 'Spielstand übernehmen?',
         `<p>Dieser Stand ersetzt den Spielstand von <strong>${escapeHtml(AstraforgeAPI.username || '')}</strong> in der Cloud und auf diesem Gerät.</p><p>Der bisherige Kontostand wird vorher als Sicherung auf diesem Gerät abgelegt (Speicherverwaltung). Nach erfolgreicher Übernahme wird der übernommene Stand an seiner alten Stelle entfernt.</p>`,
         'Übernehmen', 'danger'),
       readSave: readEntrySave,
+      // Erst die Abwesenheit des übernommenen Stands nachrechnen, dann genau diesen Stand hochladen und übernehmen
       prepare: (raw) => {
-        const n = JSON.parse(JSON.stringify(normalizeState(raw)));
-        delete n.stockMarket;
-        delete n.cache;
-        n.stats.lastSave = Date.now();
-        return n;
+        prepared = prepareLoadedSave(raw);
+        if (!prepared) throw new Error('Der Spielstand ist ungültig.');
+        return prepared.save;
       },
       backupCurrent: () => Boolean(writeAccountBackup(slotUserId(ACTIVE_SLOT), AstraforgeAPI.username, snapshotState())),
       upload: (save) => uploadSave(save),
-      applyLocal: (save) => applyRemoteSave(save, { force: true }) && persist(),
+      applyLocal: (save) => applyPreparedSave(save, prepared?.offline),
       removeSource: (k) => removeEntry(k),
-    });
+    }).catch(err => ({ outcome: 'upload-failed', error: err }));
     if (r.outcome === 'adopted') { gameLog('Lokalen Spielstand ins Konto übernommen.'); showToast('Spielstand übernommen und hochgeladen.', 'good'); }
     else if (r.outcome === 'adopted-unsaved') showToast('Übernommen und hochgeladen, aber lokal nicht gespeichert – der alte Stand bleibt vorerst liegen.', 'warn', true);
     else if (r.outcome === 'upload-failed') showError('Übernahme fehlgeschlagen – nichts geändert', r.error?.message || r.error);
     else if (r.outcome === 'backup-failed') showError('Übernahme abgebrochen', r.error?.message || r.error);
     else if (r.outcome === 'missing') showToast('Dieser Spielstand ist nicht mehr da.', 'warn');
     renderAll(true);
+  }
+
+  // Vorbereiteten Stand (prepareLoadedSave: Offline-Ertrag schon nachgerechnet) übernehmen und lokal speichern
+  function applyPreparedSave(save, offline) {
+    const r = applyLoadedSave(save, { force: true, catchUp: false });
+    if (!r) return false;
+    lastTickWall = Date.now();
+    if (offline) reportOffline(offline);
+    return r.saved;
+  }
+
+  // Import (Fix-Welle 6): erst den Offline-Ertrag des importierten Stands nachrechnen. Im Konto wird genau dieser
+  // Stand explizit hochgeladen und erst nach der Bestätigung des Servers übernommen; als Gast nur lokal.
+  async function importSave(parsed) {
+    let prepared;
+    try { prepared = prepareLoadedSave(parsed); } catch (_) { prepared = null; }
+    if (!prepared) { showToast('Import fehlgeschlagen: ungültige Daten.', 'bad'); return; }
+    if (ACTIVE_SLOT !== GUEST_SLOT) {
+      if (!canUploadToCloud()) { showToast('Import geht erst, wenn der Cloud-Stand dieses Kontos geladen ist – nichts geändert.', 'warn', true); return; }
+      try {
+        await uploadSave(prepared.save);
+      } catch (err) {
+        if (err?.code !== 'conflict') showError('Import fehlgeschlagen – nichts geändert', err?.message || err);
+        else showToast('Import nicht hochgeladen: der Cloud-Stand wurde woanders geändert – nichts geändert.', 'warn', true);
+        return;
+      }
+    }
+    if (applyPreparedSave(prepared.save, prepared.offline)) showToast(ACTIVE_SLOT !== GUEST_SLOT ? 'Spielstand importiert und hochgeladen.' : 'Spielstand importiert.', 'good');
+    else showToast('Importiert, aber lokal nicht gespeichert.', 'warn', true);
+    renderAll(true);
+  }
+
+  // ── Konflikt mit dem Cloud-Stand (409, Fix-Welle 6) ──
+  // Nie automatisch überschreiben: der Spieler wählt den Cloud-Stand oder behält diesen; beide lassen sich vorher
+  // exportieren. Der gewählte Stand gilt ab der aktuellen Cloud-Revision.
+  let conflictDialogOpen = false;
+  function describeForConflict(save) {
+    const st = save?.stats || {};
+    const when = Number(st.lastSave) > 0 ? new Date(Number(st.lastSave)).toLocaleString('de-AT') : 'unbekannt';
+    return `<div class="stat-list" style="margin-top:6px">
+      <div><span>Gespeichert</span><strong>${escapeHtml(when)}</strong></div>
+      <div><span>Refactors</span><strong>${fmt(Number(st.prestigeCount) || 0)}</strong></div>
+      <div><span>XP</span><strong>${fmt(Number(st.xpEarned) || 0)}</strong></div>
+      <div><span>Spielzeit</span><strong>${escapeHtml(fmtSec(Number(st.lifetime) || 0))}</strong></div>
+    </div>`;
+  }
+  async function handleSaveConflict(conflict) {
+    if (conflictDialogOpen || !conflict) return;
+    conflictDialogOpen = true;
+    try {
+      for (;;) {
+        const current = pendingSaveConflict();
+        if (!current) return;
+        const local = snapshotState();
+        const cloudPart = current.cloud
+          ? `<h4>Cloud-Stand (Revision ${current.revision})</h4>${describeForConflict(current.cloud)}`
+          : `<h4>Cloud-Stand (Revision ${current.revision})</h4><p class="muted small">Der Cloud-Stand ist beschädigt und kann nicht geladen werden.</p>`;
+        const buttons = [
+          { label: 'Cloud exportieren', action: 'export-cloud' },
+          { label: 'Diesen exportieren', action: 'export-local' },
+          ...(current.cloud ? [{ label: 'Cloud-Stand laden', action: 'cloud', cls: 'primary' }] : []),
+          { label: 'Diesen Stand behalten', action: 'keep', cls: 'danger' },
+        ];
+        const choice = await showModal('Cloud-Stand oder diesen Stand behalten?',
+          `<p>Dein Spielstand wurde inzwischen auf einem anderen Gerät oder in einem anderen Fenster gespeichert. Es wurde nichts überschrieben – wähle, welcher Stand gilt.</p>${cloudPart}<h4 style="margin-top:10px">Dieser Stand</h4>${describeForConflict(local)}`,
+          buttons, { key: 'save-conflict' });
+        if (choice === 'export-cloud' && current.cloud) { await showSaveExport('Cloud-Stand exportieren', `<p class="muted small">Revision ${current.revision}</p>`, current.cloud, `cloud-rev-${current.revision}`); continue; }
+        if (choice === 'export-local') { await showSaveExport('Diesen Stand exportieren', '', local, 'dieser-stand'); continue; }
+        if (choice === 'cloud') {
+          if (await resolveConflictWithCloud((save, o) => applyRemoteSave(save, o))) { renderAll(true); showToast(`Cloud-Stand (Revision ${current.revision}) geladen.`, 'good'); }
+          return;
+        }
+        if (choice === 'keep') {
+          persist({ cloud: 'off' });
+          try {
+            const r = await resolveConflictKeepLocal();
+            showToast(`Dieser Stand gilt jetzt (Revision ${r.revision}).`, 'good');
+          } catch (err) {
+            if (err?.code === 'conflict') continue;
+            showError('Speichern fehlgeschlagen', err?.message || err);
+          }
+          return;
+        }
+        // Geschlossen ohne Wahl: Hochladen bleibt angehalten, der Dialog kommt beim nächsten Speichern wieder
+        showToast('Konflikt offen – bis zu deiner Entscheidung wird nichts hochgeladen.', 'warn', true);
+        return;
+      }
+    } finally {
+      conflictDialogOpen = false;
+    }
   }
 
   // Ergebnis eines Cloud-Abgleichs melden (Start, Rückkehr in den Tab, Intervall, „Cloud laden“)
@@ -777,12 +869,13 @@ export default function App() {
           onClose: () => { importRaw = document.getElementById('import-text')?.value?.trim() || ''; },
         }).then(ok => {
           if (!ok) return;
+          let parsed;
           try {
             const raw = importRaw;
             const json = raw.startsWith('{') ? raw : decodeURIComponent(escape(atob(raw)));
-            const parsed = JSON.parse(json);
-            if (applyRemoteSave(parsed, { force: true })) { renderAll(true); showToast('Spielstand importiert.', 'good'); }
-          } catch (err) { showToast('Import fehlgeschlagen: ungültige Daten.', 'bad'); }
+            parsed = JSON.parse(json);
+          } catch (err) { showToast('Import fehlgeschlagen: ungültige Daten.', 'bad'); return; }
+          importSave(parsed);
         });
         return;
       }
@@ -852,7 +945,11 @@ export default function App() {
         });
         return;
       case 'force-sync':
-        forceCloudSync().then(() => showToast('In der Cloud gespeichert.', 'good')).catch(err => showError('Sync-Fehler', err?.message || err));
+        forceCloudSync().then(() => showToast('In der Cloud gespeichert.', 'good')).catch(err => {
+          // Konflikt: der Konfliktdialog fragt nach
+          if (err?.code === 'conflict') { handleSaveConflict(pendingSaveConflict()); return; }
+          showError('Sync-Fehler', err?.message || err);
+        });
         return;
       case 'load-cloud':
         // Ausdrücklich: Cloud-Stand übernimmt den lokalen Kontostand. Ohne Cloud-Stand bleibt alles, wie es ist.
@@ -1196,21 +1293,31 @@ export default function App() {
     animationFrameId = requestAnimationFrame(gameLoop);
   }
 
+  // Montiert UND Tab hält die Sperre: nach jedem await prüfen (Fix-Welle 6)
+  let alive = true;
+  const isAlive = () => alive && getTabLock().isActive();
+
   onMount(() => {
     let freshStart = false;
     try { freshStart = localStorage.getItem(FRESH_FLAG) === '1'; if (freshStart) localStorage.removeItem(FRESH_FLAG); } catch (_) { /* ignore */ }
-    if (ACTIVE_SLOT !== GUEST_SLOT) {
-      // Konto: Cloud-Stand laden und abgleichen; erst danach ist Hochladen freigegeben (lib/saveSession.js)
-      reconcileCloud(applyRemoteSave, { fresh: freshStart }).then(r => {
+    onSaveConflict((c) => { if (isAlive()) handleSaveConflict(c); });
+    // Konto: Cloud-Stand laden und abgleichen; erst danach ist Hochladen freigegeben (lib/saveSession.js)
+    startAfterCloudLoad({
+      isAccount: ACTIVE_SLOT !== GUEST_SLOT,
+      reconcile: () => reconcileCloud(applyRemoteSave, { fresh: freshStart }),
+      isAlive,
+      onResult: (r) => {
         reportReconcile(r);
         // Bewusster Neustart: frischen Stand hochladen (Server drosselt Saves < 8s → Retry)
         if (freshStart && r.outcome === 'ready') uploadFresh(0);
-      }).catch(err => console.warn('Cloud-Abgleich fehlgeschlagen', err)).finally(finishMount);
-    } else finishMount();
+      },
+      finish: finishMount,
+    }).catch(err => console.warn('Start fehlgeschlagen', err));
 
     function uploadFresh(attempt) {
-      forceCloudSync().then(() => showToast('Cloud-Save zurückgesetzt.', 'good')).catch(() => {
-        if (attempt < 4) setTimeout(() => uploadFresh(attempt + 1), 10000);
+      forceCloudSync().then(() => showToast('Cloud-Save zurückgesetzt.', 'good')).catch((err) => {
+        if (!isAlive() || err?.code === 'conflict') return;
+        if (attempt < 4) setTimeout(() => { if (isAlive()) uploadFresh(attempt + 1); }, 10000);
         else showToast('Cloud-Save konnte nicht überschrieben werden – bitte unter Account „Jetzt speichern“.', 'bad', true);
       });
     }
@@ -1226,17 +1333,19 @@ export default function App() {
       });
     }
 
-    function finishMount() {
+    function finishMount(startResult) {
       setState('cache', 'bonuses', computeBonuses());
       setState('cache', 'rates', estimateRatesSnapshot());
-      offlineCatchup();
+      // Start-Load gescheitert: lokalen Stand nicht nachrechnen und nicht speichern (lastSave bliebe sonst künstlich neu)
+      const loadFailed = cloudLoadFailed(startResult);
+      if (!loadFailed) offlineCatchup();
       lastTickWall = Date.now();
       setState('cache', 'rates', estimateRatesSnapshot());
       if (state.selectedTab === 'coding') prepareCodingTab();
       renderAll(true);
       if (state.selectedTab === 'account') refreshLeaderboard();
       if (!state.doctrine && currentBonuses().doctrineUnlock && state.stats.prestigeCount > 0) setTimeout(showDoctrineModal, 600);
-      persist();
+      if (!loadFailed) persist();
       initTooltipLogic();
       toastUnsubscribe = onToast((msg, type) => showToast(msg, type, false, true));
 
@@ -1331,6 +1440,9 @@ export default function App() {
   });
 
   onCleanup(() => {
+    alive = false;
+    onSaveConflict(null);
+    disposeSaving();
     [autosaveIntervalId, cloudPollIntervalId, accountStatusIntervalId, stockPriceIntervalId, chatIntervalId, communityIntervalId].forEach(id => { if (id) clearInterval(id); });
     if (currentBugTimeout) clearTimeout(currentBugTimeout);
     if (animationFrameId) cancelAnimationFrame(animationFrameId);

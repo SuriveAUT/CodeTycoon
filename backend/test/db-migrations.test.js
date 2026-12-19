@@ -121,7 +121,7 @@ test('Befüllte Alt-DB: Migration ergänzt Spalten, behält Daten und Logins; zw
     const server = await startServer({ ...env, PORT: String(port) }, dir);
     try {
       const cols = (await dbAll(file, 'PRAGMA table_info(users)')).map((c) => c.name);
-      for (const c of ['server_last_save_at', 'flagged', 'flag_reason', 'xp_earned', 'save_version', 'token_version', 'chat_banned', 'is_admin']) {
+      for (const c of ['server_last_save_at', 'flagged', 'flag_reason', 'xp_earned', 'save_version', 'token_version', 'chat_banned', 'is_admin', 'save_revision']) {
         assert.ok(cols.includes(c), `Start ${round}: Spalte ${c} fehlt`);
       }
       const rows = await dbAll(file, 'SELECT username, game_save, prestige_score, total_scrap, flagged, is_admin, token_version FROM users ORDER BY id');
@@ -130,6 +130,9 @@ test('Befüllte Alt-DB: Migration ergänzt Spalten, behält Daten und Logins; zw
       assert.equal(rows[0].prestige_score, 5);
       assert.equal(rows[0].total_scrap, 1234.5);
       assert.deepEqual(rows.map((r) => [r.flagged, r.is_admin, r.token_version]), [[0, 0, 0], [0, 0, 0]], 'Standardwerte für Altkonten');
+      // Fix-Welle 6: vorhandener Spielstand bekommt Revision 1, Konto ohne Spielstand bleibt bei 0 (auch beim 2. Start)
+      const revs = await dbAll(file, 'SELECT save_revision FROM users ORDER BY id');
+      assert.deepEqual(revs.map((r) => r.save_revision), [1, 0], `Start ${round}: Revisionen`);
 
       const base = `http://127.0.0.1:${port}/api`;
       const login = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'altspieler', password: 'correct-horse-battery' }) });
@@ -138,7 +141,9 @@ test('Befüllte Alt-DB: Migration ergänzt Spalten, behält Daten und Logins; zw
       assert.equal(account.isAdmin, false);
       const load = await fetch(`${base}/game/load`, { headers: { Authorization: `Bearer ${token}` } });
       assert.equal(load.status, 200);
-      assert.deepEqual((await load.json()).gameData, save);
+      const loaded = await load.json();
+      assert.deepEqual(loaded.gameData, save);
+      assert.equal(loaded.revision, 1);
     } finally {
       await server.stop();
     }

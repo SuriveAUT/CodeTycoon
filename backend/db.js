@@ -23,6 +23,8 @@ const ADDED_COLUMNS = [
     'chat_banned INTEGER DEFAULT 0',
     // Admin-Recht hängt an der Konto-ID, gesetzt nur per scripts/provision-admin.js (Fix-Welle 2, Fund 3)
     'is_admin INTEGER NOT NULL DEFAULT 0',
+    // Revision des Cloud-Spielstands für Compare-and-Swap (Fix-Welle 6): jeder erfolgreiche Save erhöht sie um 1
+    'save_revision INTEGER NOT NULL DEFAULT 0',
 ];
 
 // Spalten, ohne die der Server nicht laufen darf (Prüfung vor app.listen in server.js)
@@ -85,6 +87,9 @@ const db = new sqlite3.Database(dbPath, (err) => {
         // Spalten nachrüsten (mehrfach ausführbar). Nur "duplicate column name" ist erwartet; jeder andere Fehler
         // (Platte voll, nur lesbar, kaputte DB) bricht den Start ab (Fix-Welle 2, Fund 8).
         for (const column of ADDED_COLUMNS) addColumn('users', column);
+        // Bestandsdaten (Fix-Welle 6): ein vorhandener Spielstand ohne Revision bekommt Revision 1. Mehrfach
+        // ausführbar – Revision 0 mit Spielstand entsteht nur aus der Zeit vor der Revision.
+        db.run('UPDATE users SET save_revision = 1 WHERE save_revision = 0 AND game_save IS NOT NULL', track('users.save_revision'));
 
         db.run(`CREATE TABLE IF NOT EXISTS chat_messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

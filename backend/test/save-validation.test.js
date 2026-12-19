@@ -26,7 +26,7 @@ const validSave = () => ({
 test('Angriff aus dem Audit: String in stats.projectsBuilt wird abgewiesen', async () => {
   const save = validSave();
   save.stats.projectsBuilt = XSS;
-  const r = await ctx.api('POST', '/api/game/save', { token: attacker.token, body: { gameData: save } });
+  const r = await ctx.api('POST', '/api/game/save', { token: attacker.token, body: { baseRevision: 0, gameData: save } });
   assert.equal(r.status, 400);
   const load = await ctx.api('GET', '/api/game/load', { token: attacker.token });
   assert.ok(!load.text.includes('<img'), 'XSS-Payload wurde gespeichert');
@@ -43,7 +43,7 @@ test('String in buildings / chronicle / mainframeSlots wird abgewiesen', async (
     mutate(save);
     // eigener Nutzer je Fall, damit das 8-s-Save-Cooldown nicht greift
     const u = await ctx.createUser(`atk${Math.random().toString(36).slice(2, 10)}`);
-    const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: save } });
+    const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { baseRevision: 0, gameData: save } });
     assert.equal(r.status, 400, JSON.stringify(r.json));
   }
 });
@@ -51,7 +51,7 @@ test('String in buildings / chronicle / mainframeSlots wird abgewiesen', async (
 test('gültiger Save wird gespeichert, unbekannte Felder verworfen', async () => {
   const u = await ctx.createUser('honest1');
   const save = { ...validSave(), injected: XSS };
-  const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: save } });
+  const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { baseRevision: 0, gameData: save } });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   const load = await ctx.api('GET', '/api/game/load', { token: u.token });
   assert.equal(load.status, 200);
@@ -76,12 +76,12 @@ test('ungültiges stats.lastSave → 400, Server läuft weiter', async () => {
     const u = await ctx.createUser(`ls${Math.random().toString(36).slice(2, 10)}`);
     const save = validSave();
     if (lastSave === undefined) delete save.stats.lastSave; else save.stats.lastSave = lastSave;
-    const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: save } });
+    const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { baseRevision: 0, gameData: save } });
     assert.equal(r.status, 400, `lastSave=${lastSave}: ${r.text}`);
   }
   const ok = await ctx.createUser('lastsaveok');
   const save = validSave();
   save.stats.lastSave = Date.now() + 60 * 1000;   // leichte Uhrabweichung ist erlaubt
-  const r = await ctx.api('POST', '/api/game/save', { token: ok.token, body: { gameData: save } });
+  const r = await ctx.api('POST', '/api/game/save', { token: ok.token, body: { baseRevision: 0, gameData: save } });
   assert.equal(r.status, 200, r.text);
 });

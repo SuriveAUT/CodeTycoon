@@ -103,15 +103,16 @@ function fakeApi({ userId = '7' } = {}) {
   const pending = [];
   return {
     calls, pending,
+    token: 'tok',
     get maxActive() { return maxActive; },
     isLoggedIn: () => true,
     currentUserId: () => userId,
     logout() {},
-    async loadGame() { return { gameData: { owner: 'cloud', stats: { lastSave: 5 } }, account: { id: userId } }; },
-    saveGame(snapshot) {
+    async loadGame() { return { gameData: { owner: 'cloud', stats: { lastSave: 5 } }, revision: 1, account: { id: userId } }; },
+    saveGame(snapshot, baseRevision) {
       calls.push(snapshot);
       active++; maxActive = Math.max(maxActive, active);
-      return new Promise((resolve) => pending.push(() => { active--; resolve({ ok: true }); }));
+      return new Promise((resolve) => pending.push(() => { active--; resolve({ ok: true, revision: baseRevision + 1 }); }));
     },
   };
 }

@@ -54,9 +54,9 @@ export async function logoutFlow(deps) {
  * @param {object} deps.entry                                Eintrag aus listLocalSaves
  * @param {(entry: object) => Promise<boolean>} deps.confirm  ausdrückliche Bestätigung
  * @param {(key: string) => object|null} deps.readSave       Stand des Eintrags
- * @param {(save: object) => object} deps.prepare            normalisieren, Upload-Format (ohne Cache/Börse)
+ * @param {(save: object) => object} deps.prepare            normalisieren, Offline-Ertrag nachrechnen, Upload-Format
  * @param {() => boolean} deps.backupCurrent                 bisherigen Kontostand als Sicherung ablegen
- * @param {(save: object) => Promise<unknown>} deps.upload   wirft, wenn gesperrt/abgelehnt
+ * @param {(save: object) => Promise<{ revision: number }>} deps.upload   expliziter Upload; wirft, wenn gesperrt/abgelehnt
  * @param {(save: object) => boolean} deps.applyLocal        Stand übernehmen und im Kontoschlüssel speichern
  * @param {(key: string) => unknown} deps.removeSource
  * @returns {Promise<{ outcome: 'cancelled' | 'missing' | 'backup-failed' | 'upload-failed' | 'adopted' | 'adopted-unsaved', error?: Error }>}
@@ -69,8 +69,10 @@ export async function adoptLocalSave(deps) {
   if (!deps.backupCurrent()) {
     return { outcome: 'backup-failed', error: new Error('Der bisherige Kontostand ließ sich nicht sichern – nichts übernommen.') };
   }
+  // Erfolgreich erst, wenn der Server genau diesen Stand mit einer neuen Revision bestätigt (Fix-Welle 6)
   try {
-    await deps.upload(save);
+    const confirmed = await deps.upload(save);
+    if (!Number.isSafeInteger(confirmed?.revision)) throw new Error('Der Server hat den übernommenen Stand nicht bestätigt.');
   } catch (err) {
     return { outcome: 'upload-failed', error: asError(err) };
   }

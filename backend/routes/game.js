@@ -109,14 +109,32 @@ function lastSaveError(gameData, serverNow) {
 
 // ── Routes ─────────────────────────────────────────────────────────────────
 
+// Gespeicherten Spielstand lesen; beschädigtes Alt-JSON wirft nicht, sondern liefert { corrupt: true }
+function parseStoredSave(text) {
+  if (!text) return { gameData: null, corrupt: false };
+  try {
+    return { gameData: JSON.parse(text), corrupt: false };
+  } catch (e) {
+    return { gameData: null, corrupt: true };
+  }
+}
+
+// baseRevision: Revision des Cloud-Stands, auf dem der Client aufbaut (0 = noch kein Cloud-Stand)
+function parseBaseRevision(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+// Compare-and-Swap (Fix-Welle 6): Ein Save gelingt nur, wenn baseRevision der aktuellen Revision entspricht. Das
+// UPDATE prüft und erhöht die Revision in EINEM Statement; sonst 409 mit dem aktuellen Cloud-Stand.
 router.post('/save', authenticateToken, limitSave, (req, res) => {
   const userId   = req.user.id;
 
   if (!req.body.gameData) return res.status(400).json({ error: 'Game data missing' });
+  const baseRevision = parseBaseRevision(req.body.baseRevision);
+  if (baseRevision === null) {
+    return res.status(400).json({ error: 'baseRevision fehlt oder ist ungültig – bitte die Seite neu laden.', code: 'base-revision-missing' });
+  }
 
-  const lastAt = saveLastAt.get(userId) || 0;
-  if (Date.now() - lastAt < 8000) return res.status(429).json({ error: 'Speichert zu schnell.' });
-  saveLastAt.set(userId, Date.now());
 
   const validationError = validateSave(req.body.gameData);
   if (validationError) return res.status(400).json({ error: validationError });
@@ -130,7 +148,7 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
     return res.status(413).json({ error: 'Save-Datei zu groß.' });
 
   // Fetch current row for anti-cheat comparison
-  db.get('SELECT username, server_last_save_at, prestige_score, xp_earned, flagged, flag_reason, save_version FROM users WHERE id = ?', [userId], (err, row) => {
+  db.get('SELECT username, server_last_save_at, prestige_score, xp_earned, flagged, flag_reason, save_version, save_revision FROM users WHERE id = ?', [userId], (err, row) => {
     try {
       handleSaveRow(err, row);
     } catch (e) {
@@ -142,11 +160,16 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
   function handleSaveRow(err, row) {
     if (err) return res.status(500).json({ error: 'DB error' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
+    // Veraltete Revision sofort melden (auch innerhalb des Mindestabstands); entschieden wird im UPDATE
+    if (row.save_revision !== baseRevision) return sendConflict();
+    // Mindestabstand 8 s zwischen erfolgreichen Saves; abgelehnte Saves (400, 409) zählen nicht
+    const lastAt = saveLastAt.get(userId) || 0;
+    if (Date.now() - lastAt < 8000) return sendThrottled();
 
     // Ein veralteter Tab (älteres Save-Format) darf einen neueren Spielstand nicht überschreiben
     const saveVersion = Number(gameData.version) || 0;
     if (saveVersion < (row.save_version || 0)) {
-      return res.status(409).json({ error: 'Veraltete Spielversion – bitte die Seite neu laden.' });
+      return res.status(409).json({ error: 'Veraltete Spielversion – bitte die Seite neu laden.', code: 'outdated-client' });
     }
     const xpEarned = Number.isFinite(gameData.stats?.xpEarned) ? gameData.stats.xpEarned : null;
 
@@ -166,13 +189,17 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
       `UPDATE users
        SET game_save = ?, prestige_score = ?, total_scrap = ?,
            server_last_save_at = ?, flagged = ?, flag_reason = ?,
-           xp_earned = COALESCE(?, xp_earned), save_version = ?
-       WHERE id = ?`,
-      [gameDataStr, prestige, scrap, serverNow, newFlagged, newReason, xpEarned, saveVersion, userId],
+           xp_earned = COALESCE(?, xp_earned), save_version = ?,
+           save_revision = save_revision + 1
+       WHERE id = ? AND save_revision = ?`,
+      [gameDataStr, prestige, scrap, serverNow, newFlagged, newReason, xpEarned, saveVersion, userId, baseRevision],
       function(err2) {
         if (err2) return res.status(500).json({ error: 'Failed to save game' });
+        if (this.changes !== 1) return sendConflict();
+        saveLastAt.set(userId, Date.now());
         res.json({
           message: 'Game saved successfully',
+          revision: baseRevision + 1,
           account: accountView({ id: userId, username: row.username, flagged: newFlagged, flag_reason: newReason }, req.user.isAdmin)
         });
         // Börsen-Depot für die Verkaufsprüfung (lib/stockMarket.js, Fund 9) auf den gespeicherten Stand setzen
@@ -182,15 +209,46 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
       }
     );
   }
+
+  // Mindestabstand greift: hat ein paralleler Save die Revision inzwischen erhöht, ist das ein Konflikt (409), kein 429
+  function sendThrottled() {
+    db.get('SELECT save_revision FROM users WHERE id = ?', [userId], (err3, current) => {
+      if (!err3 && current && current.save_revision !== baseRevision) return sendConflict();
+      res.status(429).json({ error: 'Speichert zu schnell.' });
+    });
+  }
+
+  // Revision passt nicht: nichts geschrieben. Der Client bekommt den aktuellen Cloud-Stand für den Konfliktdialog.
+  function sendConflict() {
+    db.get('SELECT game_save, save_revision FROM users WHERE id = ?', [userId], (err3, current) => {
+      if (err3) return res.status(500).json({ error: 'DB error' });
+      if (!current) return res.status(404).json({ error: 'User nicht gefunden.' });
+      const { gameData: cloud, corrupt } = parseStoredSave(current.game_save);
+      res.status(409).json({
+        error: 'Der Cloud-Stand wurde inzwischen woanders geändert.',
+        code: 'revision-conflict',
+        revision: current.save_revision,
+        gameData: cloud,
+        corrupt,
+      });
+    });
+  }
 });
 
 router.get('/load', authenticateToken, (req, res) => {
-  db.get('SELECT id, username, game_save, flagged, flag_reason FROM users WHERE id = ?', [req.user.id], (err, row) => {
+  db.get('SELECT id, username, game_save, save_revision, flagged, flag_reason FROM users WHERE id = ?', [req.user.id], (err, row) => {
     if (err) return res.status(500).json({ error: 'Database error' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
     const account = accountView(row, req.user.isAdmin);
-    if (!row.game_save) return res.json({ gameData: null, account, message: 'No save found' });
-    res.json({ gameData: JSON.parse(row.game_save), account });
+    const revision = row.save_revision;
+    if (!row.game_save) return res.json({ gameData: null, revision, account, message: 'No save found' });
+    // Beschädigtes Alt-JSON: 500 statt Absturz des Prozesses (der Callback läuft außerhalb von Express)
+    const { gameData, corrupt } = parseStoredSave(row.game_save);
+    if (corrupt) {
+      console.error(`[Load] Spielstand von Konto ${row.id} ist kein gültiges JSON.`);
+      return res.status(500).json({ error: 'Der Cloud-Spielstand ist beschädigt.', code: 'save-corrupt' });
+    }
+    res.json({ gameData, revision, account });
   });
 });
 
@@ -378,6 +436,8 @@ router.patch('/admin/user/:username/data', authenticateToken, requireAdmin, asyn
       return res.status(413).json({ error: 'Save-Datei zu groß.' });
     updates.push('game_save = ?');
     params.push(saveStr);
+    // Admin-Änderung ist eine neue Revision: offene Clients bekommen beim nächsten Save einen Konflikt statt sie zu überschreiben
+    updates.push('save_revision = save_revision + 1');
   }
   if (new_password) {
     if (typeof new_password !== 'string' || new_password.length < MIN_PASSWORD_LENGTH || new_password.length > 200)

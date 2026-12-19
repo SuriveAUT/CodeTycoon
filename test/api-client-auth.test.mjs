@@ -37,6 +37,30 @@ test('401 (Sitzung ungültig/widerrufen) meldet lokal ab', async () => {
   assert.equal(localStorage.getItem('astraforge_token'), null);
 });
 
+test('Logout entfernt nur das eigene Token (anderer Tab hat sich inzwischen neu angemeldet)', () => {
+  loginLocally();
+  localStorage.setItem('astraforge_token', 'tok-anderer-tab');
+  AstraforgeAPI.logout();
+  assert.equal(AstraforgeAPI.token, null, 'dieser Seitenaufruf ist abgemeldet');
+  assert.equal(localStorage.getItem('astraforge_token'), 'tok-anderer-tab', 'fremde Anmeldung bleibt');
+  localStorage.setItem('astraforge_token', 'tok');
+  AstraforgeAPI.token = 'tok';
+  AstraforgeAPI.logout();
+  assert.equal(localStorage.getItem('astraforge_token'), null, 'eigenes Token wird entfernt');
+});
+
+test('saveGame sendet baseRevision; Fehlerantworten tragen ihre Daten (409 mit Cloud-Stand)', async () => {
+  loginLocally();
+  let sent = null;
+  globalThis.fetch = async (url, config) => {
+    sent = JSON.parse(config.body);
+    return new Response(JSON.stringify({ error: 'Konflikt', code: 'revision-conflict', revision: 4, gameData: { a: 1 } }), { status: 409, headers: { 'content-type': 'application/json' } });
+  };
+  await assert.rejects(AstraforgeAPI.saveGame({ stats: {} }, 3), (err) => err.status === 409 && err.data.revision === 4 && err.data.gameData.a === 1);
+  assert.equal(sent.baseRevision, 3);
+  assert.equal(AstraforgeAPI.token, 'tok', '409 meldet nicht ab');
+});
+
 test('revokeSession ruft POST /auth/logout mit dem Token auf', async () => {
   loginLocally();
   const calls = [];

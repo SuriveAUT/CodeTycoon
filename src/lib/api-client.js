@@ -72,15 +72,9 @@ export const AstraforgeAPI = {
     // Helper to make authenticated requests
     // 401 zur Anfrage mit `sentToken`: nur abmelden, wenn das Token noch dasselbe ist (Fix-Welle 5). Hat sich ein
     // anderer Tab inzwischen neu angemeldet, bleibt dessen Token stehen; dieser Seitenaufruf vergisst nur sein altes.
+    // logout() entfernt nur das eigene Token aus dem localStorage (Fix-Welle 6).
     _onUnauthorized(sentToken) {
-        if (!sentToken) return;
-        let stored = null;
-        try { stored = localStorage.getItem('astraforge_token'); } catch (_) { stored = null; }
-        if (stored === sentToken || stored === null) {
-            if (this.token === sentToken) this.logout();
-        } else if (this.token === sentToken) {
-            this.token = null;
-        }
+        if (sentToken && this.token === sentToken) this.logout();
     },
 
     async _request(endpoint, method = 'GET', body = null) {
@@ -123,6 +117,8 @@ export const AstraforgeAPI = {
                 if (response.status === 401) this._onUnauthorized(sentToken);
                 const error = new Error(data.error || 'API Request failed');
                 error.status = response.status;
+                // Antwortdaten mitgeben (z. B. 409 mit aktuellem Cloud-Stand und Revision)
+                error.data = data;
                 throw error;
             }
             return data;
@@ -164,14 +160,19 @@ export const AstraforgeAPI = {
         }
     },
 
-    // User Logout (lokal)
+    // User Logout (lokal). Entfernt die Anmeldung im localStorage nur, wenn dort noch das eigene Token steht – hat sich
+    // ein anderer Tab inzwischen neu angemeldet, bleibt dessen Anmeldung stehen (Fix-Welle 6).
     logout() {
+        const own = this.token;
+        let stored = null;
+        try { stored = localStorage.getItem('astraforge_token'); } catch (_) { stored = null; }
         this.token = null;
         this.username = null;
         this.userId = null;
         this.flagged = false;
         this.flagReason = '';
         this.isAdmin = false;
+        if (stored !== null && stored !== own) return;
         localStorage.removeItem('astraforge_token');
         localStorage.removeItem('astraforge_username');
         localStorage.removeItem('astraforge_user_id');
@@ -185,17 +186,20 @@ export const AstraforgeAPI = {
         return !!this.token;
     },
 
-    // Save game state
-    async saveGame(gameStateObject) {
-        const data = await this._request('/game/save', 'POST', { gameData: gameStateObject });
-        this._setAccountStatus(data.account);
+    // Save game state. baseRevision = Cloud-Revision, auf der der Stand aufbaut (Compare-and-Swap, Fix-Welle 6).
+    // Konto-Status nur übernehmen, wenn noch dasselbe Token aktiv ist (verspätete Antwort nach Token-Wechsel).
+    async saveGame(gameStateObject, baseRevision) {
+        const sentToken = this.token;
+        const data = await this._request('/game/save', 'POST', { gameData: gameStateObject, baseRevision });
+        if (this.token === sentToken) this._setAccountStatus(data.account);
         return data;
     },
 
     // Load game state
     async loadGame() {
+        const sentToken = this.token;
         const data = await this._request('/game/load', 'GET');
-        this._setAccountStatus(data.account);
+        if (this.token === sentToken) this._setAccountStatus(data.account);
         return data;
     },
 

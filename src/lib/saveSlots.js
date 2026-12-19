@@ -80,6 +80,12 @@ export function markCloudReconciled(slot, at = Date.now(), st = defaultStorage()
   return writeVerified(SLOT_META_PREFIX + slot, { ...readSlotMeta(slot, st), reconciledAt: at }, st);
 }
 
+// Letzte vom Server bestätigte Cloud-Revision dieses Kontoschlüssels (Fix-Welle 6). Jeder Upload sendet sie als
+// baseRevision; weicht die Cloud ab, antwortet der Server mit 409 statt zu überschreiben.
+export function markCloudRevision(slot, revision, at = Date.now(), st = defaultStorage()) {
+  return writeVerified(SLOT_META_PREFIX + slot, { ...readSlotMeta(slot, st), reconciledAt: at, revision }, st);
+}
+
 function backupKeyFor(userId, at) {
   const id = normalizeUserId(userId);
   if (!id) throw new Error('Konto-ID unbekannt – die Sicherung kann keinem Konto zugeordnet werden.');

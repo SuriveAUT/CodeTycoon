@@ -613,6 +613,8 @@ export function snapshotState() {
 }
 
 function onBackgroundUploadError(e) {
+  // Konflikt meldet der Konfliktdialog, verworfene Antworten sind kein Fehler
+  if (e?.code === 'conflict' || e?.code === 'stale-response' || e?.code === 'explicit-pending') return;
   console.warn('Cloud sync error:', e);
   // Server lehnt Saves eines veralteten Tabs ab (neueres Save-Format in der Cloud)
   if (/neu laden/.test(e?.message || '')) emitToast(e.message, 'bad');
@@ -658,10 +660,20 @@ export function forceCloudSync() {
   return saveSession.upload(snapshotState());
 }
 
-// Bestimmten Stand hochladen (Übernahme eines Gast- oder Altstands). Gleiche Freigabe wie forceCloudSync.
+// Genau diesen Stand hochladen (Import, Übernahme eines Gast- oder Altstands). Gleiche Freigabe wie forceCloudSync;
+// erfolgreich erst, wenn der Server genau diesen Stand mit einer neuen Revision bestätigt (Fix-Welle 6).
 export function uploadSave(save) {
-  return saveSession.upload(save);
+  return saveSession.uploadExplicit(save);
 }
+
+// Konflikt mit dem Cloud-Stand (409, Fix-Welle 6): Handler bekommt { revision, cloud, corrupt }
+export function onSaveConflict(handler) { saveSession.setConflictHandler(handler); }
+export function pendingSaveConflict() { return saveSession.conflict(); }
+// Cloud-Stand übernehmen bzw. diesen Stand mit der aktuellen Revision erneut senden
+export function resolveConflictWithCloud(apply) { return saveSession.takeCloud(apply); }
+export function resolveConflictKeepLocal() { return saveSession.keepLocal(snapshotState()); }
+// App abgebaut: keine Antwort mehr verarbeiten, nichts mehr schreiben
+export function disposeSaving() { saveSession.dispose(); }
 
 // Cloud-Stand laden und abgleichen (siehe saveSession.reconcile)
 export function reconcileCloud(apply, opts = {}) {

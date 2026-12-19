@@ -101,7 +101,7 @@ test('Login, Save, Load und Status liefern dasselbe Konto-Format (inkl. isAdmin 
     const token = l.json.token;
     const gameData = structuredClone(require('./fixtures/client-saves.json').early);
     gameData.stats.lastSave = Date.now();
-    const save = await ctx.api('POST', '/api/game/save', { token, body: { gameData } });
+    const save = await ctx.api('POST', '/api/game/save', { token, body: { baseRevision: 0, gameData } });
     assert.equal(save.status, 200, save.text);
     const load = await ctx.api('GET', '/api/game/load', { token });
     const status = await ctx.api('GET', '/api/game/status', { token });

@@ -56,7 +56,7 @@ test('Depot kommt aus dem gespeicherten Spielstand (auch nach Neustart des Proze
   const u = await ctx.createUser('depotler');
   const save = structuredClone(fixtures.midgame);
   save.stocks = { ...(save.stocks || {}), stk_research: 300 };
-  const s = await ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: save } });
+  const s = await ctx.api('POST', '/api/game/save', { token: u.token, body: { baseRevision: 0, gameData: save } });
   assert.equal(s.status, 200, s.text);
   assert.equal((await trade(u.token, 'stk_research', 300, 'sell')).status, 200);
   assert.equal((await trade(u.token, 'stk_research', 1, 'sell')).status, 400);

@@ -23,7 +23,7 @@ function save(u, { xpEarned, prestigeCount }) {
   data.stats.lastSave = Date.now();
   data.stats.xpEarned = xpEarned;
   data.stats.prestigeCount = prestigeCount;
-  return ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: data } });
+  return ctx.api('POST', '/api/game/save', { token: u.token, body: { baseRevision: 0, gameData: data } });
 }
 
 test('XP steigen ohne neuen Refactor -> Account wird geflaggt', async () => {
