@@ -5,7 +5,7 @@ import { BUILDINGS } from '../data/buildings.js';
 import { TECHS, TECH_TIERS } from '../data/techs.js';
 import { PROJECTS } from '../data/projects.js';
 import { ARTIFACTS } from '../data/artifacts.js';
-import { zeroResources, chronicleCostFor, RESOURCES, OPERATIONS_MODES } from '../data/misc.js';
+import { zeroResources, chronicleCostFor, RESOURCES, OPERATIONS_MODES, WORLDS, FOCI, MISSIONS, COLONY_MAX_LEVEL } from '../data/misc.js';
 import { RESERVE_MINUTES, MISSION_FOCI } from '../data/devops.js';
 import { QUESTS } from '../data/quests.js';
 import { COFFEE_INTERVAL_MS } from '../data/daily.js';
@@ -21,6 +21,8 @@ import { emitToast } from '../lib/toast.js';
 
 export const SAVE_KEY = 'dev-tycoon-save-v1';
 export const BUY_AMOUNTS = [1, 10, 100, 'max'];
+// Kennungen im Spielstand (wie backend/lib/saveValidation.js ID_PATTERN)
+const SAFE_ID = /^[A-Za-z0-9_:.\-]{1,64}$/;
 const VERSION = 13;
 
 // Sehr alte Saves (Astraforge-Weltraum-Thema) auf die aktuellen IDs mappen.
@@ -495,22 +497,73 @@ export function normalizeState(candidate) {
     merged.stats.totalAtLastPrestige = { ...merged.stats.total };
   }
 
-  merged.colonies = Array.isArray(merged.colonies) ? merged.colonies : [];
-  merged.expeditions = Array.isArray(merged.expeditions) ? merged.expeditions : [];
-  merged.achievements = Array.isArray(merged.achievements) ? merged.achievements : [];
-  merged.prestigeMilestones = Array.isArray(merged.prestigeMilestones) ? merged.prestigeMilestones : [];
-  merged.equippedChips = Array.isArray(merged.equippedChips) ? merged.equippedChips : [];
-  merged.ownedChips = Array.isArray(merged.ownedChips) ? merged.ownedChips : [];
+  // Verschachtelte Allowlist auch im Client (Fix-Welle 2, Fund 4): Werte, die der Renderer anzeigt, haben nach dem
+  // Laden (lokal, Cloud, Import) immer ihren Typ – IDs als kurze Kennungen, Zahlen endlich, Texte als String.
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const idOf = (v) => (typeof v === 'string' && SAFE_ID.test(v) ? v : null);
+  const textOf = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const idListOf = (v) => (Array.isArray(v) ? [...new Set(v.filter(x => idOf(x)))] : []);
+  const numMapOf = (v, min = -Infinity) => Object.fromEntries(Object.entries(isObj(v) ? v : {})
+    .filter(([k, n]) => SAFE_ID.test(k) && Number.isFinite(n) && n >= min));
+  const effectsOf = (v) => numMapOf(v);
+  merged.colonies = (Array.isArray(merged.colonies) ? merged.colonies : [])
+    .filter(c => isObj(c) && idOf(c.id))
+    .map(c => ({
+      id: c.id,
+      name: textOf(c.name, 100) || (WORLDS.find(w => w.id === c.world) || WORLDS[0]).name,
+      world: WORLDS.some(w => w.id === c.world) ? c.world : WORLDS[0].id,
+      focus: FOCI.some(f => f.id === c.focus) ? c.focus : FOCI[0].id,
+      level: Math.min(COLONY_MAX_LEVEL, Math.max(1, Math.floor(asFiniteNumber(c.level, 1)))),
+      stability: Math.min(130, Math.max(0, asFiniteNumber(c.stability, 100)))
+    }));
+  merged.expeditions = (Array.isArray(merged.expeditions) ? merged.expeditions : [])
+    .filter(m => isObj(m) && idOf(m.id) && MISSIONS.some(x => x.id === m.missionId))
+    .map(m => ({
+      id: m.id, missionId: m.missionId, name: MISSIONS.find(x => x.id === m.missionId).name,
+      start: asFiniteNumber(m.start, 0), end: asFiniteNumber(m.end, 0), powerUsed: Math.max(0, asFiniteNumber(m.powerUsed, 0))
+    }));
+  merged.achievements = idListOf(merged.achievements);
+  merged.prestigeMilestones = idListOf(merged.prestigeMilestones);
+  merged.equippedChips = idListOf(merged.equippedChips);
+  merged.ownedChips = idListOf(merged.ownedChips);
+  merged.protocolCooldowns = numMapOf(merged.protocolCooldowns);
+  merged.chronicleUpgrades = numMapOf(merged.chronicleUpgrades, 0);
+  merged.doctrine = idOf(merged.doctrine);
+  merged.activeProtocol = idOf(merged.activeProtocol);
+  merged.operationsMode = OPERATIONS_MODES.some(m => m.id === merged.operationsMode) ? merged.operationsMode : 'balanced';
+  merged.selectedTab = idOf(merged.selectedTab) || 'overview';
+  merged.lastDecisionId = idOf(merged.lastDecisionId);
+  merged.event = isObj(merged.event) && typeof merged.event.name === 'string'
+    ? { name: textOf(merged.event.name, 100), desc: textOf(merged.event.desc), duration: Math.max(0, asFiniteNumber(merged.event.duration, 0)), effects: effectsOf(merged.event.effects) }
+    : null;
+  merged.eventEnds = asFiniteNumber(merged.eventEnds, 0);
+  if (isObj(merged.boost)) merged.boost = { name: textOf(merged.boost.name, 100), effects: effectsOf(merged.boost.effects), endsAt: asFiniteNumber(merged.boost.endsAt, 0) };
   merged.mainframeSlots = Math.max(3, Math.floor(asFiniteNumber(merged.mainframeSlots, 3)));
-  merged.log = Array.isArray(merged.log) && merged.log.length > 0 ? merged.log : base.log;
-  if (!merged.stocks || typeof merged.stocks !== 'object') merged.stocks = {};
+  merged.log = (Array.isArray(merged.log) ? merged.log : [])
+    .filter(e => isObj(e) && typeof e.text === 'string')
+    .map(e => ({ text: e.text.slice(0, 500), time: asFiniteNumber(e.time, 0) }))
+    .slice(-200);
+  if (!merged.log.length) merged.log = base.log;
+  merged.stocks = numMapOf(merged.stocks, 0);
   merged.stockMarket = base.stockMarket; // kommt immer vom Server
   if (!merged.nextCyberEventAt) merged.nextCyberEventAt = Date.now() + rand(4 * 60e3, 9 * 60e3);
   if (!merged.nextDecisionAt) merged.nextDecisionAt = Date.now() + rand(6 * 60e3, 10 * 60e3);
   // Flüchtige Zustände: fliegender Bug nie persistieren, abgelaufene Overlays verwerfen
   merged.asteroidActive = false;
-  if (!merged.decision || typeof merged.decision !== 'object' || Number(merged.decision.endsAt || 0) <= Date.now()) merged.decision = null;
-  if (!merged.cyberEvent || typeof merged.cyberEvent !== 'object' || Number(merged.cyberEvent.endsAt || 0) <= Date.now()) merged.cyberEvent = null;
+  if (!merged.decision || typeof merged.decision !== 'object' || !idOf(merged.decision.id) || Number(merged.decision.endsAt || 0) <= Date.now()) merged.decision = null;
+  else merged.decision = { id: merged.decision.id, startedAt: asFiniteNumber(merged.decision.startedAt, 0), endsAt: asFiniteNumber(merged.decision.endsAt, 0) };
+  if (!merged.cyberEvent || typeof merged.cyberEvent !== 'object' || !idOf(merged.cyberEvent.id) || Number(merged.cyberEvent.endsAt || 0) <= Date.now()) merged.cyberEvent = null;
+  else {
+    // Anzeige-Felder kommen beim Rendern aus der Definition (renderers.js); hier nur Typen sichern
+    const ce = merged.cyberEvent;
+    merged.cyberEvent = {
+      id: ce.id, name: textOf(ce.name, 100), desc: textOf(ce.desc), type: ce.type === 'interactive' ? 'interactive' : 'passive',
+      color: idOf(ce.color) || 'info', icon: textOf(ce.icon, 16),
+      ...(Number.isFinite(ce.clicksRequired) ? { clicksRequired: ce.clicksRequired } : {}),
+      clicksDone: Math.max(0, Math.floor(asFiniteNumber(ce.clicksDone, 0))),
+      startedAt: asFiniteNumber(ce.startedAt, 0), endsAt: asFiniteNumber(ce.endsAt, 0)
+    };
+  }
   if (!merged.nextAsteroidAt) merged.nextAsteroidAt = Date.now() + rand(90e3, 180e3);
   merged.version = VERSION;
   return merged;

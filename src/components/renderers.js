@@ -52,7 +52,8 @@ import { STOCKS, BROKER_FEE, getStockPrice, rawStockPrice, getOwnedShares, portf
 import { AstraforgeAPI } from '../lib/api-client.js';
 import { fmt, fmtSec, fmtRate, clamp } from '../lib/format.js';
 import { getIcon, resIcon, CATEGORY_ICONS } from '../lib/icons.js';
-import { escapeHtml } from '../lib/sanitize.js';
+import { escapeHtml, safeInt, safeNum } from '../lib/sanitize.js';
+import { cyberEventDef } from '../engine/cyberEvents.js';
 
 export const TABS = [
   { id: 'overview', label: 'Büro', icon: 'home', key: 'O', blurb: 'Klicken, Aufgaben, Überblick.' },
@@ -1261,7 +1262,7 @@ function renderMissions(b) {
   return `
     <section class="panel">
       <div class="panel-head"><div><div class="eyebrow">Freelance</div><h3>${getIcon('briefcase')} Aufträge</h3><div class="sub">Laufen im Hintergrund. Belohnung skaliert mit deiner Produktion.</div></div>
-        <div class="row">${b.availableExpeditionSlots > 0 && MISSIONS.some(m => b.availableExpeditionPower >= missionPowerReq(m)) ? `<button class="btn sm primary" data-action="fill-missions" ${tt('Beste Aufträge starten', 'Füllt alle freien Slots mit den stärksten Aufträgen, die deine Power erlaubt.')}>Beste Aufträge starten</button>` : ''}<span class="badge" ${tt('Slots', 'Gleichzeitig laufende Aufträge. Mehr durch Freelance Portal, Funde, Releases.')}>Slots ${b.availableExpeditionSlots}/${b.expeditionSlots}</span><span class="badge" ${tt('Power', 'Team-Seniorität. Jeder Auftrag bindet Power, bis er fertig ist.')}>Power ${fmt(b.availableExpeditionPower)}/${fmt(b.totalExpeditionPower)}</span><span class="badge" ${tt('Agentur-Level', 'Steigt mit abgeschlossenen Aufträgen. Aufträge werden schneller und lohnender.')}>Lvl ${state.stats.fleetLevel || 0}</span></div>
+        <div class="row">${b.availableExpeditionSlots > 0 && MISSIONS.some(m => b.availableExpeditionPower >= missionPowerReq(m)) ? `<button class="btn sm primary" data-action="fill-missions" ${tt('Beste Aufträge starten', 'Füllt alle freien Slots mit den stärksten Aufträgen, die deine Power erlaubt.')}>Beste Aufträge starten</button>` : ''}<span class="badge" ${tt('Slots', 'Gleichzeitig laufende Aufträge. Mehr durch Freelance Portal, Funde, Releases.')}>Slots ${b.availableExpeditionSlots}/${b.expeditionSlots}</span><span class="badge" ${tt('Power', 'Team-Seniorität. Jeder Auftrag bindet Power, bis er fertig ist.')}>Power ${fmt(b.availableExpeditionPower)}/${fmt(b.totalExpeditionPower)}</span><span class="badge" ${tt('Agentur-Level', 'Steigt mit abgeschlossenen Aufträgen. Aufträge werden schneller und lohnender.')}>Lvl ${safeInt(state.stats.fleetLevel)}</span></div>
       </div>
       <div class="stack" style="margin-bottom:12px">${activeHtml}</div>
       <div class="rows">${rows}</div>
@@ -1275,14 +1276,17 @@ function renderColonies(b) {
   const cards = state.colonies.map(colony => {
     const world = WORLDS.find(w => w.id === colony.world) || WORLDS[0];
     const upgradeCost = colonyUpgradeCost(colony);
-    const maxed = colony.level >= COLONY_MAX_LEVEL;
+    // Werte aus dem Spielstand: Zahlen erzwingen, IDs escapen (Fix-Welle 2, Fund 4)
+    const level = safeInt(colony.level);
+    const colonyId = escapeHtml(colony.id);
+    const maxed = level >= COLONY_MAX_LEVEL;
     const canUpgrade = !maxed && canAfford(upgradeCost);
     return `<article class="item colony">
-      <div class="colony-head"><div class="row"><span class="colony-icon">${world.icon}</span><div><strong>${escapeHtml(colony.name)}</strong><div class="muted small">${escapeHtml(world.desc)}</div></div></div><span class="badge accent">Lvl ${colony.level}${maxed ? ' (Max)' : ''}</span></div>
+      <div class="colony-head"><div class="row"><span class="colony-icon">${world.icon}</span><div><strong>${escapeHtml(colony.name)}</strong><div class="muted small">${escapeHtml(world.desc)}</div></div></div><span class="badge accent">Lvl ${level}${maxed ? ' (Max)' : ''}</span></div>
       <div class="stat-list">${statRow('Zufriedenheit', `${fmt(colony.stability)}%`)}${statRow('Standort-Bonus', `+${fmt(100 * colonyBaseBonus(colony))}% Gesamt`)}</div>
-      <div><div class="muted small" style="margin-bottom:4px">Fokus</div><div class="focus-grid">${FOCI.map(f => `<button class="btn ${colony.focus === f.id ? 'primary' : ''}" data-action="set-focus" data-id="${colony.id}" data-focus="${f.id}" ${tt(f.name, f.desc + ' Wechsel kostet 2% Zufriedenheit.')}>${escapeHtml(f.name)}</button>`).join('')}</div></div>
+      <div><div class="muted small" style="margin-bottom:4px">Fokus</div><div class="focus-grid">${FOCI.map(f => `<button class="btn ${colony.focus === f.id ? 'primary' : ''}" data-action="set-focus" data-id="${colonyId}" data-focus="${f.id}" ${tt(f.name, f.desc + ' Wechsel kostet 2% Zufriedenheit.')}>${escapeHtml(f.name)}</button>`).join('')}</div></div>
       ${maxed ? '' : costChips(upgradeCost)}
-      <div class="item-foot">${maxed ? '<span class="muted small">Ausgebaut.</span>' : `<button class="btn sm ${canUpgrade ? 'affordable' : ''}" data-action="upgrade-colony" data-id="${colony.id}" ${canUpgrade ? '' : 'disabled'}>Renovieren → Lvl ${colony.level + 1}</button>`}</div>
+      <div class="item-foot">${maxed ? '<span class="muted small">Ausgebaut.</span>' : `<button class="btn sm ${canUpgrade ? 'affordable' : ''}" data-action="upgrade-colony" data-id="${colonyId}" ${canUpgrade ? '' : 'disabled'}>Renovieren → Lvl ${level + 1}</button>`}</div>
     </article>`;
   }).join('');
 
@@ -1464,7 +1468,7 @@ function renderPrestige() {
         <div class="eyebrow">Hard Refactor</div>
         <div class="row-between" style="align-items:flex-end">
           <div><div class="xp-big">+${fmt(gain)} <small>XP bei Refactor</small></div><div class="muted small" style="margin-top:6px">Run: ${fmt(runScrap())} Code · XP = ${PRESTIGE_XP_BASE} · ∛(Code / 10 Mio.) · Struktur-Bonus ×${fmt(prestigeStructBonus())} · ${fmt(bonuses().prestigeGainMult)}× Multiplikator${codingXpFactor() > 1 ? ` · Coding-Bonus ×${fmt(codingXpFactor())}` : ''}</div></div>
-          <div class="kpi"><div class="kpi-label">XP-Guthaben</div><div class="kpi-value">${fmt(state.chronicle)}</div><div class="kpi-sub">${state.stats.prestigeCount} Refactors · ${fmt(state.stats.xpEarned || 0)} verdient</div></div>
+          <div class="kpi"><div class="kpi-label">XP-Guthaben</div><div class="kpi-value">${fmt(state.chronicle)}</div><div class="kpi-sub">${safeInt(state.stats.prestigeCount)} Refactors · ${fmt(state.stats.xpEarned || 0)} verdient</div></div>
         </div>
         <div style="margin:12px 0 6px">${progress(frac, 1)}<div class="muted small" style="margin-top:4px">Nächster XP-Punkt in ${fmt(nextIn)} Code</div></div>
         <button class="btn ${canReset ? 'primary' : ''} block" data-action="prestige" ${canReset ? '' : 'disabled'} ${tt('Hard Refactor', canReset ? 'Setzt den Run zurück und gibt XP.' : `Mindestens ${fmt(minGain)} XP nötig, aktuell ${fmt(gain)}.`)}>${getIcon('prestige')} Hard Refactor${canReset ? ` (+${fmt(gain)} XP)` : ` (ab ${fmt(minGain)} XP)`}</button>
@@ -1721,7 +1725,7 @@ function renderDecisionOverlay() {
   return `<div class="cyber-panel info decision">
     <div class="cyber-head"><span style="font-size:1.4rem">${def.icon}</span><strong>${escapeHtml(def.title)}</strong><span class="t" style="color:var(--muted)">${fmtSec(remaining)}</span></div>
     <div class="cyber-desc">${escapeHtml(def.text)}</div>
-    <div class="progress thin"><span style="width:${(remaining / total) * 100}%"></span></div>
+    <div class="progress thin"><span style="width:${safeNum((remaining / total) * 100).toFixed(1)}%"></span></div>
     <div class="stack" style="gap:6px">${def.options.map((o, i) => `<button class="btn ${i === 0 ? 'primary' : ''} block decision-opt" data-action="decide" data-index="${i}" style="flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px"><span>${escapeHtml(o.label)}</span><span class="small" style="font-weight:500;opacity:0.8;white-space:normal;text-align:left">${escapeHtml(o.desc)}</span></button>`).join('')}</div>
   </div>`;
 }
@@ -1729,15 +1733,19 @@ function renderDecisionOverlay() {
 export function renderCyberEventOverlay() {
   const ce = state.cyberEvent;
   if (!ce) return renderDecisionOverlay();
-  const remaining = Math.max(0, (ce.endsAt - Date.now()) / 1000);
-  const pct = ce.type === 'interactive'
-    ? Math.min(100, ((ce.clicksDone || 0) / ce.clicksRequired) * 100)
-    : Math.min(100, (1 - remaining / ((ce.endsAt - ce.startedAt) / 1000)) * 100);
-  return `<div class="cyber-panel ${ce.color}">
-    <div class="cyber-head"><span style="font-size:1.4rem">${ce.icon || '⚡'}</span><strong>${escapeHtml(ce.name)}</strong><span class="t">${fmtSec(remaining)}</span></div>
-    <div class="cyber-desc">${escapeHtml(ce.desc)}</div>
-    <div class="progress"><span style="width:${pct}%"></span></div>
-    ${ce.type === 'interactive' ? `<button class="btn primary block cyber-btn" data-action="cyber-event-click">${ce.icon || '⚡'} Patch deployen (${ce.clicksDone || 0}/${ce.clicksRequired})</button>` : '<div class="muted small" style="text-align:center">Wird automatisch aktiv…</div>'}
+  // Name, Farbe, Icon und Klickziel kommen aus der Definition (Spielcode), nicht aus dem Spielstand (Fund 4)
+  const def = cyberEventDef(ce.id);
+  if (!def) return renderDecisionOverlay();
+  const remaining = Math.max(0, (Number(ce.endsAt) - Date.now()) / 1000);
+  const clicksDone = safeInt(ce.clicksDone);
+  const pct = def.type === 'interactive'
+    ? Math.min(100, (clicksDone / def.clicksRequired) * 100)
+    : Math.min(100, (1 - remaining / ((Number(ce.endsAt) - Number(ce.startedAt)) / 1000)) * 100);
+  return `<div class="cyber-panel ${escapeHtml(def.color)}">
+    <div class="cyber-head"><span style="font-size:1.4rem">${escapeHtml(def.icon || '⚡')}</span><strong>${escapeHtml(def.name)}</strong><span class="t">${fmtSec(remaining)}</span></div>
+    <div class="cyber-desc">${escapeHtml(def.desc)}</div>
+    <div class="progress"><span style="width:${safeNum(pct).toFixed(1)}%"></span></div>
+    ${def.type === 'interactive' ? `<button class="btn primary block cyber-btn" data-action="cyber-event-click">${escapeHtml(def.icon || '⚡')} Patch deployen (${clicksDone}/${safeInt(def.clicksRequired)})</button>` : '<div class="muted small" style="text-align:center">Wird automatisch aktiv…</div>'}
   </div>`;
 }
 

@@ -2,6 +2,7 @@ import { getSetting } from './settings.js';
 
 export function fmt(n) {
   if (n === undefined || n === null || isNaN(n)) return '0';
+  n = Number(n);  // Strings aus dem Spielstand nie roh ausgeben (Fund 4)
   if (Math.abs(n) < 1e-9) return '0';
   if (n < 0) return '−' + fmt(-n);
   if (n >= 1e6 && getSetting('sciNotation')) return n.toExponential(2).replace('e+', 'e');
