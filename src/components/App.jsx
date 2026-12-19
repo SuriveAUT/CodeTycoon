@@ -13,6 +13,7 @@ import { autoExpeditions } from '../engine/automation.js';
 import { clickCyberEvent } from '../engine/cyberEvents.js';
 import { renderTabContent, renderNav, renderTopbar, renderSidebarFoot, renderCyberEventOverlay, renderKeepReset, doctrineCard, challengeGoalText, setAdminUsers, setAdminSelectedUser, collectAdminSaveEdits, TABS, VALID_TABS, navBadges } from './renderers.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
+import { logoutWithCloudSync, hasPendingLocalBackup, clearLocalBackupPending } from '../lib/logoutFlow.js';
 import { RESOURCES, RESOURCE_LABELS } from '../data/misc.js';
 import { fmt, fmtSec, fmtRate, rand } from '../lib/format.js';
 import { escapeHtml } from '../lib/sanitize.js';
@@ -184,6 +185,13 @@ export default function App() {
     if (autosaveIntervalId) { clearInterval(autosaveIntervalId); autosaveIntervalId = null; }
     if (beforeUnloadHandler) { window.removeEventListener('beforeunload', beforeUnloadHandler); beforeUnloadHandler = null; }
     localStorage.removeItem(SAVE_KEY);
+    window.location.reload();
+  }
+  // Logout ohne erfolgreichen Cloud-Save (Fund 2): aktuellen Stand lokal sichern, dann neu laden
+  function reloadKeepingLocalSave() {
+    if (autosaveIntervalId) { clearInterval(autosaveIntervalId); autosaveIntervalId = null; }
+    saveState();
+    if (beforeUnloadHandler) { window.removeEventListener('beforeunload', beforeUnloadHandler); beforeUnloadHandler = null; }
     window.location.reload();
   }
 
@@ -694,14 +702,38 @@ export default function App() {
         if (!u || !p) { showToast('Name und Passwort eingeben.', 'warn'); return; }
         AstraforgeAPI.login(u, p).then(() => {
           gameLog('Eingeloggt.');
-          return AstraforgeAPI.loadGame().then(res => {
+          return AstraforgeAPI.loadGame().then(async res => {
+            // Beim letzten Logout ließ sich der Stand dieses Accounts nicht hochladen (Fund 2): nicht stillschweigend
+            // mit dem älteren Cloud-Stand überschreiben, sondern fragen
+            if (hasPendingLocalBackup(AstraforgeAPI.username) && hasMeaningfulLocalProgress()) {
+              const choice = await showModal('Lokaler Stand nicht in der Cloud',
+                '<p>Beim letzten Abmelden konnte dein Fortschritt nicht in der Cloud gesichert werden. Er liegt noch auf diesem Gerät.</p><p>Lokalen Stand behalten und hochladen oder den (älteren) Cloud-Stand laden?</p>',
+                [{ label: 'Cloud-Stand laden', action: 'cloud', cls: 'danger' }, { label: 'Lokal behalten & hochladen', action: 'local', cls: 'primary' }]);
+              if (choice !== 'cloud') {
+                await forceCloudSync().then(() => { clearLocalBackupPending(); gameLog('Lokaler Stand hochgeladen.'); })
+                  .catch(err => showError('Hochladen fehlgeschlagen – der Stand bleibt lokal', err?.message || err));
+                return;
+              }
+            }
+            clearLocalBackupPending();
             if (res?.gameData && applyRemoteSave(res.gameData, { force: true })) { gameLog('Cloud-Save geladen.'); saveState(); }
           }).catch(err => console.warn('Cloud-Save nach Login nicht geladen', err)).finally(() => { renderAll(true); refreshLeaderboard(); syncCommunity(); showToast(`Willkommen, ${u}!`, 'good'); });
         }).catch(err => showError('Login fehlgeschlagen', err));
         return;
       }
       case 'auth-logout':
-        forceCloudSync().catch(() => {}).finally(() => { AstraforgeAPI.logout(); reloadWithoutLocalSave(); });
+        // Lokalen Stand nur löschen, wenn der letzte Cloud-Save angenommen wurde (Fix-Welle 2, Fund 2)
+        logoutWithCloudSync({
+          username: AstraforgeAPI.username,
+          syncCloud: () => forceCloudSync(),
+          askOnSyncFailure: (err) => showModal('Cloud-Speichern fehlgeschlagen',
+            `<p>Dein Spielstand konnte nicht in der Cloud gesichert werden:</p><p class="muted small">${escapeHtml(err?.message || String(err))}</p><p>Er bleibt auf diesem Gerät gespeichert. Beim nächsten Login fragt das Spiel, ob er hochgeladen werden soll.</p>`,
+            [{ label: 'Angemeldet bleiben', action: 'cancel' }, { label: 'Abmelden, lokal behalten', action: 'keep', cls: 'danger' }]),
+          revokeSession: () => AstraforgeAPI.revokeSession(),
+          logoutLocal: () => AstraforgeAPI.logout(),
+          wipeLocalSaveAndReload: reloadWithoutLocalSave,
+          keepLocalSaveAndReload: reloadKeepingLocalSave,
+        }).then(r => { if (r.outcome === 'cancelled') showToast('Abmelden abgebrochen – du bist weiter angemeldet.', 'warn'); });
         return;
       case 'force-sync':
         forceCloudSync().then(() => showToast('In der Cloud gespeichert.', 'good')).catch(err => showError('Sync-Fehler', err));
