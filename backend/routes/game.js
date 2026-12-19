@@ -6,6 +6,7 @@ const { isAdminUser } = require('../lib/admin');
 const { recordWeekly } = require('../lib/community');
 const { requireAuth } = require('../lib/auth');
 const { makeRateLimit } = require('../lib/rateLimit');
+const { validateSave, sanitizeSave } = require('../lib/saveValidation');
 
 const MAX_SAVE_BYTES = 1.5 * 1024 * 1024;
 
@@ -123,27 +124,6 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
-// ── Save validation ────────────────────────────────────────────────────────
-function validateSave(data) {
-  if (!data || typeof data !== 'object') return 'Ungültige Save-Struktur.';
-  for (const [key, val] of Object.entries(data.resources || {})) {
-    if (typeof val !== 'number' || !isFinite(val) || val < 0)
-      return `Ungültiger Ressourcenwert: ${key}`;
-  }
-  const lifetime = data.stats?.lifetime;
-  if (lifetime !== undefined && (typeof lifetime !== 'number' || !isFinite(lifetime) || lifetime < 0))
-    return 'Ungültige Spielzeit.';
-  const prestige = data.stats?.prestigeCount || 0;
-  if (typeof prestige !== 'number' || prestige < 0 || prestige > 10000)
-    return 'Ungültiger Prestige-Wert.';
-  const totalScrap = data.stats?.total?.scrap;
-  if (totalScrap !== undefined && (typeof totalScrap !== 'number' || !isFinite(totalScrap) || totalScrap < 0))
-    return 'Ungültiger Gesamtwert.';
-  const xpEarned = data.stats?.xpEarned;
-  if (xpEarned !== undefined && (typeof xpEarned !== 'number' || !isFinite(xpEarned) || xpEarned < 0))
-    return 'Ungültige XP.';
-  return null;
-}
 
 // ── Anti-cheat checks (flag, don't block legitimate users) ─────────────────
 function runAntiCheatChecks(gameData, row, serverNow) {
@@ -184,16 +164,17 @@ function runAntiCheatChecks(gameData, row, serverNow) {
 
 router.post('/save', authenticateToken, limitSave, (req, res) => {
   const userId   = req.user.id;
-  const gameData = req.body.gameData;
 
-  if (!gameData) return res.status(400).json({ error: 'Game data missing' });
+  if (!req.body.gameData) return res.status(400).json({ error: 'Game data missing' });
 
   const lastAt = saveLastAt.get(userId) || 0;
   if (Date.now() - lastAt < 8000) return res.status(429).json({ error: 'Speichert zu schnell.' });
   saveLastAt.set(userId, Date.now());
 
-  const validationError = validateSave(gameData);
+  const validationError = validateSave(req.body.gameData);
   if (validationError) return res.status(400).json({ error: validationError });
+  // Nur bekannte Felder speichern (CT-N1): unbekannte Schlüssel werden verworfen, null in Zahlenfeldern → 0
+  const gameData = sanitizeSave(req.body.gameData);
 
   const gameDataStr = JSON.stringify(gameData);
   if (Buffer.byteLength(gameDataStr, 'utf8') > MAX_SAVE_BYTES)
@@ -282,15 +263,18 @@ router.get('/profile/:username', limitPublic, (req, res) => {
     if (!row) return res.status(404).json({ error: 'User not found' });
     let s = {};
     try { s = row.game_save ? JSON.parse(row.game_save) : {}; } catch (e) {}
+    // Nur Zahlen ausliefern – ältere Saves wurden nicht streng geprüft (CT-N1)
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+    const len = (v) => (Array.isArray(v) ? v.length : 0);
     res.json({
       username: row.username,
-      prestige: row.prestige_score,
-      totalScrap: row.total_scrap,
-      lifetime: s.stats?.lifetime || 0,
-      projects: s.stats?.projectsBuilt || 0,
-      expeditions: s.stats?.expeditionsDone || 0,
-      artifacts: s.artifacts?.length || 0,
-      colonies: s.colonies?.length || 0
+      prestige: num(row.prestige_score),
+      totalScrap: num(row.total_scrap),
+      lifetime: num(s.stats?.lifetime),
+      projects: num(s.stats?.projectsBuilt),
+      expeditions: num(s.stats?.expeditionsDone),
+      artifacts: len(s.artifacts),
+      colonies: len(s.colonies)
     });
   });
 });
@@ -424,13 +408,15 @@ router.patch('/admin/user/:username/data', authenticateToken, requireAdmin, asyn
     params.push(String(flag_reason));
   }
   if (game_save !== undefined) {
-    let saveStr;
+    let parsed;
     try {
-      const parsed = typeof game_save === 'string' ? JSON.parse(game_save) : game_save;
-      saveStr = JSON.stringify(parsed);
+      parsed = typeof game_save === 'string' ? JSON.parse(game_save) : game_save;
     } catch (e) {
       return res.status(400).json({ error: 'Ungültiges JSON im game_save.' });
     }
+    const saveError = validateSave(parsed);
+    if (saveError) return res.status(400).json({ error: saveError });
+    const saveStr = JSON.stringify(sanitizeSave(parsed));
     if (Buffer.byteLength(saveStr, 'utf8') > MAX_SAVE_BYTES)
       return res.status(413).json({ error: 'Save-Datei zu groß.' });
     updates.push('game_save = ?');

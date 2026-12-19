@@ -1656,12 +1656,19 @@ export function collectAdminSaveEdits() {
   return JSON.stringify(save);
 }
 
-function renderAdminUserEditor(user) {
+// Zahl aus einem (fremden, evtl. manipulierten) Spielstand: nur endliche Zahlen, sonst 0 (CT-N1)
+const finiteOr0 = (v) => { const n = typeof v === 'number' ? v : Number(v); return Number.isFinite(n) ? n : 0; };
+const asList = (v) => (Array.isArray(v) ? v : []);
+const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+// Exportiert für Tests (test/admin-editor.test.mjs)
+export function renderAdminUserEditor(user) {
   let save = {};
-  try { save = JSON.parse(user.game_save || '{}'); } catch (e) { /* ignore */ }
-  const resources = save.resources || {}, buildings = save.buildings || {}, stats = save.stats || {};
-  const techs = save.techs || [], projects = save.projects || [], artifacts = save.artifacts || [];
-  const input = (id, val, extra = '') => `<input id="${id}" class="input" type="number" value="${val}" min="0" ${extra} />`;
+  try { save = asObject(JSON.parse(user.game_save || '{}')); } catch (e) { /* ignore */ }
+  const resources = asObject(save.resources), buildings = asObject(save.buildings), stats = asObject(save.stats);
+  const techs = asList(save.techs), projects = asList(save.projects), artifacts = asList(save.artifacts);
+  // Werte stammen aus dem Spielstand eines anderen Nutzers: als Zahl erzwingen UND escapen
+  const input = (id, val, extra = '') => `<input id="${escapeHtml(id)}" class="input" type="number" value="${escapeHtml(String(finiteOr0(val)))}" min="0" ${extra} />`;
   return `<div class="stack" style="margin-top:12px">
     <p class="muted small">Bearbeite <strong>${escapeHtml(user.username)}</strong> – registriert ${escapeHtml(String(user.created_at || '—'))}</p>
     <div class="admin-editor-section"><div class="eyebrow">Account</div><div class="admin-editor-grid">
@@ -1690,7 +1697,7 @@ function renderAdmin() {
   return `
     <section class="panel">
       <div class="panel-head"><div><div class="eyebrow">Moderation</div><h3>${getIcon('shield')} Geflaggte Accounts</h3><div class="sub">Geflaggte User sind aus dem Leaderboard ausgeblendet.</div></div><button class="btn sm" data-action="admin-refresh">Aktualisieren</button></div>
-      <div class="stack">${rows.length ? rows.map(u => `<div class="admin-user-row"><div class="admin-user-info"><strong>${escapeHtml(u.username)}</strong><span class="muted">Prestige ${u.prestige_score} · Scrap ${fmt(u.total_scrap)}</span><span class="bad small">${escapeHtml(u.flag_reason || '—')}</span></div><div class="admin-user-actions"><button class="btn xs" data-action="admin-unflag" data-username="${escapeHtml(u.username)}">Entflaggen</button><button class="btn xs danger" data-action="admin-ban" data-username="${escapeHtml(u.username)}">Neu flaggen</button><button class="btn xs" data-action="admin-rename-user" data-username="${escapeHtml(u.username)}">Umbenennen</button><button class="btn xs danger" data-action="admin-delete-user" data-username="${escapeHtml(u.username)}">Löschen</button></div></div>`).join('') : '<p class="muted small">Keine geflaggten User.</p>'}</div>
+      <div class="stack">${rows.length ? rows.map(u => `<div class="admin-user-row"><div class="admin-user-info"><strong>${escapeHtml(u.username)}</strong><span class="muted">Prestige ${escapeHtml(fmt(finiteOr0(u.prestige_score)))} · Scrap ${escapeHtml(fmt(finiteOr0(u.total_scrap)))}</span><span class="bad small">${escapeHtml(u.flag_reason || '—')}</span></div><div class="admin-user-actions"><button class="btn xs" data-action="admin-unflag" data-username="${escapeHtml(u.username)}">Entflaggen</button><button class="btn xs danger" data-action="admin-ban" data-username="${escapeHtml(u.username)}">Neu flaggen</button><button class="btn xs" data-action="admin-rename-user" data-username="${escapeHtml(u.username)}">Umbenennen</button><button class="btn xs danger" data-action="admin-delete-user" data-username="${escapeHtml(u.username)}">Löschen</button></div></div>`).join('') : '<p class="muted small">Keine geflaggten User.</p>'}</div>
     </section>
     <div class="grid-3">
       <section class="panel"><div class="eyebrow">Flaggen</div><div class="admin-form" style="margin-top:8px"><input id="admin-flag-username" class="input" placeholder="Username" /><input id="admin-flag-reason" class="input" placeholder="Grund" /><button class="btn danger sm" data-action="admin-flag-submit">Flaggen</button></div></section>
