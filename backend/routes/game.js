@@ -7,6 +7,7 @@ const { recordWeekly } = require('../lib/community');
 const { requireAuth } = require('../lib/auth');
 const { makeRateLimit } = require('../lib/rateLimit');
 const { validateSave, sanitizeSave } = require('../lib/saveValidation');
+const { MIN_PASSWORD_LENGTH } = require('./auth');
 
 const MAX_SAVE_BYTES = 1.5 * 1024 * 1024;
 
@@ -423,11 +424,13 @@ router.patch('/admin/user/:username/data', authenticateToken, requireAdmin, asyn
     params.push(saveStr);
   }
   if (new_password) {
-    if (typeof new_password !== 'string' || new_password.length < 6)
-      return res.status(400).json({ error: 'Passwort muss mindestens 6 Zeichen lang sein.' });
+    if (typeof new_password !== 'string' || new_password.length < MIN_PASSWORD_LENGTH || new_password.length > 200)
+      return res.status(400).json({ error: `Passwort muss ${MIN_PASSWORD_LENGTH}–200 Zeichen lang sein.` });
     const hash = await bcrypt.hash(new_password, 10);
     updates.push('password_hash = ?');
     params.push(hash);
+    // Alle bestehenden Sitzungen des Accounts ungültig machen (CT-N8)
+    updates.push('token_version = COALESCE(token_version, 0) + 1');
   }
 
   if (updates.length === 0) return res.status(400).json({ error: 'Keine Felder zum Aktualisieren.' });

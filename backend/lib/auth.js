@@ -1,5 +1,9 @@
 // Zentrale JWT-Logik für alle Routen (Signieren, Prüfen, Middleware).
 //
+// Sitzungen (CT-N8): Das Token trägt token_version (tv). requireAuth/optionalAuth/authenticate gleichen sie mit der
+// DB ab – ein Passwort-Reset erhöht die Version und macht alle alten Tokens ungültig; ein gelöschter Account ebenso.
+// req.user.username kommt aus der DB, nicht aus dem Token (Admin-Recht, Umbenennungen).
+//
 // Schlüssel (CT-N2): JWT_SECRET muss gesetzt und mindestens MIN_SECRET_LENGTH Zeichen lang sein. Fehlt er oder ist er
 // zu kurz, startet der Server nicht (assertJwtSecret() in server.js) – außer bei NODE_ENV=development oder test:
 // dann gibt es einen zufälligen Schlüssel pro Prozess (Tokens gelten nur bis zum Neustart). Einen festen
@@ -55,7 +59,8 @@ function assertJwtSecret() {
 }
 
 function signToken(user) {
-  return jwt.sign({ id: user.id, username: user.username }, getJwtSecret(), { algorithm: ALGORITHM, expiresIn: TOKEN_TTL });
+  const tv = Number.isSafeInteger(user.token_version) ? user.token_version : 0;
+  return jwt.sign({ id: user.id, username: user.username, tv }, getJwtSecret(), { algorithm: ALGORITHM, expiresIn: TOKEN_TTL });
 }
 
 function bearerToken(req) {
@@ -64,7 +69,7 @@ function bearerToken(req) {
   return auth.slice(7).trim() || null;
 }
 
-// Payload des Bearer-Tokens oder null
+// Payload des Bearer-Tokens oder null (nur Signatur/Ablauf; authenticate prüft zusätzlich gegen die DB)
 function verifyToken(req) {
   const token = bearerToken(req);
   if (!token) return null;
@@ -77,19 +82,33 @@ function verifyToken(req) {
   }
 }
 
+// Nutzer zum Token aus der DB: { id, username } oder null (Token ungültig, Account weg, Version veraltet)
+function authenticate(req) {
+  const payload = verifyToken(req);
+  if (!payload) return Promise.resolve(null);
+  const db = require('../db'); // erst hier laden: Tests der Schlüssel-Logik sollen keine DB öffnen
+  return new Promise((resolve) => {
+    db.get('SELECT id, username, token_version FROM users WHERE id = ?', [payload.id], (err, row) => {
+      if (err || !row) return resolve(null);
+      if ((Number(payload.tv) || 0) !== (row.token_version || 0)) return resolve(null);
+      resolve({ id: row.id, username: row.username });
+    });
+  });
+}
+
 // Nur mit gültigem Token: 401 ohne Token, 403 bei ungültigem
 function requireAuth(req, res, next) {
   if (!bearerToken(req)) return res.status(401).json({ error: 'Nicht authentifiziert.' });
-  const user = verifyToken(req);
-  if (!user) return res.status(403).json({ error: 'Token ungültig.' });
-  req.user = user;
-  next();
+  authenticate(req).then((user) => {
+    if (!user) return res.status(403).json({ error: 'Token ungültig.' });
+    req.user = user;
+    next();
+  }, next);
 }
 
 // Token optional: req.user ist der Nutzer oder null
 function optionalAuth(req, _res, next) {
-  req.user = verifyToken(req);
-  next();
+  authenticate(req).then((user) => { req.user = user; next(); }, next);
 }
 
 // Nur für Tests: zwischengespeicherten Schlüssel verwerfen
@@ -104,6 +123,7 @@ module.exports = {
   assertJwtSecret,
   signToken,
   verifyToken,
+  authenticate,
   requireAuth,
   optionalAuth,
   _resetForTests,

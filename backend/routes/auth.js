@@ -10,6 +10,8 @@ const { makeRateLimit } = require('../lib/rateLimit');
 // Max. 10 Auth-Versuche je Client-IP in 15 Minuten (Client-IP über trust proxy, CT-N4); zusätzlich je Benutzername,
 // damit ein Angreifer mit vielen IPs nicht unbegrenzt Passwörter für ein Konto durchprobieren kann.
 const RATE_WINDOW_MS = 15 * 60 * 1000;
+// Mindestlänge für neue Passwörter (CT-N8); bestehende kürzere Passwörter funktionieren beim Login weiter
+const MIN_PASSWORD_LENGTH = 10;
 const AUTH_MSG = 'Zu viele Versuche. Bitte warte kurz.';
 const rateLimitAuth = makeRateLimit(10, RATE_WINDOW_MS, undefined, AUTH_MSG);
 const usernameKey = (req) => {
@@ -119,8 +121,8 @@ router.post('/register', rateLimitAuth, async (req, res) => {
   if (usernamePolicyError) {
     return res.status(400).json({ error: usernamePolicyError });
   }
-  if (typeof password !== 'string' || password.length < 6) {
-    return res.status(400).json({ error: 'Passwort muss mindestens 6 Zeichen lang sein.' });
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH || password.length > 200) {
+    return res.status(400).json({ error: `Passwort muss ${MIN_PASSWORD_LENGTH}–200 Zeichen lang sein.` });
   }
 
   try {
@@ -169,3 +171,4 @@ router.post('/login', rateLimitAuth, rateLimitAuthUser, (req, res) => {
 });
 
 module.exports = router;
+module.exports.MIN_PASSWORD_LENGTH = MIN_PASSWORD_LENGTH;
