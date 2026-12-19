@@ -179,8 +179,11 @@ JWT-Login, Cloud-Save mit Konfliktauflösung, Leaderboard (mit Wochen-Abzeichen)
 npm install
 cd backend && npm install && cd ..
 cp .env.example .env
-npm run dev          # Frontend :5173, Backend :3005
+npm run dev          # Frontend :5173, Backend :3005 (NODE_ENV=development)
+npm test             # Tests (node:test) für Frontend-Module und Backend
 ```
+
+Ohne `JWT_SECRET` nutzt `npm run dev` einen zufälligen Schlüssel pro Prozess (Logins gelten bis zum Neustart).
 
 ### Nur Frontend
 ```bash
@@ -190,14 +193,57 @@ npm run dev          # Kein Login, kein Cloud-Save – alles lokal im Browser
 ### Production Build
 ```bash
 npm run build        # dist/ erstellen
-cd backend && npm start   # Backend serviert dist/ auf :3005
+cd backend && JWT_SECRET=… NODE_ENV=production npm start   # Backend serviert dist/ auf :3005
 ```
 
 ### Docker
 ```bash
 docker build -t codetycoon .
-docker run -p 3005:3005 codetycoon
+docker run -p 3005:3005 -e JWT_SECRET="$(openssl rand -hex 32)" -e TRUST_PROXY=1 \
+  -v codetycoon-data:/app/data codetycoon
 ```
+
+Der Container läuft als Benutzer `node` (UID 1000), nicht als root. Die SQLite-Datei liegt unter
+`/app/data/database.sqlite` (`DB_PATH`), `/app/data` ist ein Volume. **Beim Update von einem älteren Image:** Wer die
+DB bisher unter `/app/backend/database.sqlite` eingebunden hat, verschiebt sie in das Volume nach `/app/data/` (oder
+setzt `DB_PATH` auf den alten Ort) und gibt dem Verzeichnis UID 1000 Schreibrechte, z. B. `chown -R 1000:1000 <pfad>`.
+
+**Ohne `JWT_SECRET` (mindestens 32 Zeichen, nicht trivial, ohne Leerraum am Rand) startet der Server nicht** – außer mit `NODE_ENV=development`. Den Wert
+dauerhaft setzen (z. B. in der Deploy-Umgebung); ein neuer Wert meldet alle Spieler ab.
+
+### Betrieb: Reverse-Proxy (`TRUST_PROXY`)
+
+`TRUST_PROXY` ist **standardmäßig aus** – auch in Produktion. Dann wertet der Server `X-Forwarded-For` nie aus;
+Clients können ihre IP nicht fälschen. Hinter einem Reverse-Proxy (Standard-Deploy mit Caddy/nginx) sähe der Server
+so aber nur die Proxy-IP, und alle Spieler teilten sich ein IP-Rate-Limit. Deshalb dort ausdrücklich setzen:
+
+- `TRUST_PROXY=1` – genau ein Proxy vor der App (üblicher Fall). Bei Ketten (CDN → Proxy → App) die Anzahl, max. 10.
+- `TRUST_PROXY=loopback, 10.0.0.0/8` – nur diese Proxy-Adressen (IPv4/IPv6 mit optionalem `/Präfix` oder
+  `loopback`, `linklocal`, `uniquelocal`). Sicherer, wenn die Proxy-Adressen fest sind.
+- `true` oder ungültige Einträge brechen den Start ab. Ohne Wert in Produktion warnt der Server beim Start.
+
+Wichtig: Nur setzen, wenn die App **ausschließlich** über den Proxy erreichbar ist (Port nicht öffentlich), sonst
+kann ein Client den Proxy-Header selbst mitschicken.
+
+### Betrieb: Admin-Konto provisionieren
+
+Admin-Rechte hängen an der **Konto-ID** (`users.is_admin`), nie am Benutzernamen. So wird ein Konto Admin:
+
+```bash
+# 1. Konto normal im Spiel registrieren, dann auf dem Server (gleiches DB_PATH wie der Server):
+node backend/scripts/provision-admin.js --username MeinName   # oder --id 42
+node backend/scripts/provision-admin.js --list                # Admins anzeigen
+node backend/scripts/provision-admin.js --id 42 --revoke      # Recht entziehen
+# im Container:
+docker exec <container> node backend/scripts/provision-admin.js --id 42
+```
+
+Jede Änderung beendet die laufenden Sitzungen des Kontos; Admin-Tokens gelten 12 Stunden (normale 7 Tage).
+Alternativ `ADMIN_USER_ID=<ID>` setzen (z. B. ohne Shell-Zugriff). `ADMIN_USERNAME` verleiht **keine** Rechte mehr: Der
+Name (wie auch `MODERATOR_USERNAMES`) ist nur bei der Registrierung reserviert. **Beim Update:** Wer bisher über
+`ADMIN_USERNAME` Admin war, muss einmal per Skript provisioniert werden.
+
+Abmelden (`POST /api/auth/logout`) und `/ban` beenden alle Sitzungen des Kontos (Token-Version).
 
 ## Umgebungsvariablen
 
@@ -205,10 +251,16 @@ docker run -p 3005:3005 codetycoon
 |----------|---------|-------------|
 | `VITE_API_BASE_URL` | `http://localhost:3005/api` | API-Basis-URL für das Frontend |
 | `VITE_API_TIMEOUT_MS` | `10000` | Request-Timeout in ms |
-| `JWT_SECRET` | `change_me` | Geheimnis für JWT-Signierung |
+| `JWT_SECRET` | — (Pflicht) | Geheimnis für JWT-Signierung, mindestens 32 Zeichen; ohne Wert startet der Server nur mit `NODE_ENV=development` |
+| `NODE_ENV` | — | `production` im Docker-Image; `development` über `npm run dev` |
+| `TRUST_PROXY` | aus | Anzahl Reverse-Proxies vor der App (1–10) oder Adressliste wie `loopback, 10.0.0.0/8`; hinter einem Proxy `1` setzen; `true`/ungültig bricht den Start ab |
+| `CSP_MODE` | `enforce` | Content-Security-Policy: `enforce`, `report-only` (Notfall) oder `off` |
+| `CSP_CONNECT_SRC` | — | Zusätzliche `connect-src`-Ziele, z. B. eine externe API aus `VITE_API_BASE_URL` |
+| `DB_PATH` | `backend/database.sqlite` (Docker: `/app/data/database.sqlite`) | Pfad der SQLite-Datei |
 | `PORT` | `3005` | Backend-Port |
-| `ADMIN_USERNAME` | — | Benutzername mit Admin-Rechten; ohne Wert gibt es keinen Admin |
-| `MODERATOR_USERNAMES` | — | Kommagetrennte Chat-Moderatoren |
+| `ADMIN_USER_ID` | — | Konto-ID mit Admin-Rechten (Alternative zu `provision-admin.js`); ohne beides gibt es keinen Admin |
+| `ADMIN_USERNAME` | — | Nur noch reservierter Name (nicht registrierbar), verleiht keine Rechte |
+| `MODERATOR_USERNAMES` | — | Kommagetrennte Chat-Moderatoren; die Namen sind bei der Registrierung reserviert |
 | `ALLOWED_ORIGIN` | — | CORS-Origin in Produktion |
 
 ## Lizenz

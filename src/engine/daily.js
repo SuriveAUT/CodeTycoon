@@ -1,5 +1,5 @@
 // daily.js – Tages-Loop: Daily Standup (Login-Streak), Tages-Tickets (3 von 5) und Kaffee (reift in Echtzeit).
-import { state, setState, add, log, isTechUnlocked } from '../store/gameState.js';
+import { state, setState, add, log, isTechUnlocked, BOOST_QUEUE_MAX } from '../store/gameState.js';
 import { currentBonuses, currentRates } from '../store/bonuses.js';
 import { QUESTS } from '../data/quests.js';
 import { RESOURCE_LABELS } from '../data/misc.js';
@@ -50,19 +50,31 @@ export function rewardText(reward) {
   return parts.length ? ' ' + parts.join(', ') : '';
 }
 
+export const BOOST_QUEUE_FULL_TEXT = `Boost-Warteschlange voll (${BOOST_QUEUE_MAX} wartende Boosts) – erst wenn ein Boost abgelaufen ist, kommt der nächste dazu.`;
+
+// Hat ein weiterer Boost Platz? (läuft keiner, startet er sofort; sonst braucht er einen Platz in der Warteschlange)
+export function canAddBoost(now = Date.now(), s = state) {
+  if (!(s.boost && s.boost.endsAt > now)) return true;
+  return (s.boostQueue || []).length < BOOST_QUEUE_MAX;
+}
+
 // Temporärer Boost (Tages-Bonus, Espresso, Retro-Bonus). Es läuft immer nur einer; läuft schon einer, wartet der
-// neue in state.boostQueue und startet danach (engine/tick.js). Gibt true zurück, wenn er sofort läuft.
+// neue in state.boostQueue und startet danach (engine/tick.js).
+// Gibt 'started' | 'queued' | 'queue_full' zurück. Bei 'queue_full' ändert sich nichts (Fix-Welle 4, Fund B2): die
+// Warteschlange wächst nie über die Server-Grenze, und der Aufrufer darf nichts verbrauchen oder als abgeholt markieren.
 export function setBoost(boost, now = Date.now()) {
   if (state.boost && state.boost.endsAt > now) {
-    setState('boostQueue', [...(state.boostQueue || []), { name: boost.name, effects: { ...boost.effects }, duration: boost.duration }]);
-    return false;
+    const queue = state.boostQueue || [];
+    if (queue.length >= BOOST_QUEUE_MAX) return 'queue_full';
+    setState('boostQueue', [...queue, { name: boost.name, effects: { ...boost.effects }, duration: boost.duration }]);
+    return 'queued';
   }
   setState('boost', { name: boost.name, effects: { ...boost.effects }, endsAt: now + boost.duration });
-  return true;
+  return 'started';
 }
 
 // Zusatz für Meldungen, wenn ein Boost warten muss
-function queuedNote(started) { return started ? '' : ' Startet, sobald der laufende Boost endet.'; }
+function queuedNote(status) { return status === 'queued' ? ' Startet, sobald der laufende Boost endet.' : ''; }
 
 function counterValue(key, s = state) { return TICKET_COUNTERS[key] ? TICKET_COUNTERS[key](s) : 0; }
 
@@ -153,9 +165,15 @@ export function tickDaily(now, silent) {
     log(`✅ Ticket erledigt: ${ticketLabel(t)}.${txt}`);
     if (!silent) emitToast(`Ticket erledigt${txt}`, 'good');
   });
-  if (anyDone && doneCount >= TICKETS_PER_DAY && state.daily.allDoneDay !== today) {
+  // Tages-Bonus erst als erreicht markieren, wenn der Boost Platz hat; sonst beim nächsten Tick erneut versuchen
+  if (doneCount >= TICKETS_PER_DAY && state.daily.allDoneDay !== today) {
+    const status = setBoost(TICKETS_ALL_DONE_BOOST, now);
+    if (status === 'queue_full') {
+      if (anyDone && !silent) emitToast(`Tagesziel erreicht – der Tages-Bonus wartet. ${BOOST_QUEUE_FULL_TEXT}`, 'warn');
+      return;
+    }
     setState('daily', 'allDoneDay', today);
-    const note = queuedNote(setBoost(TICKETS_ALL_DONE_BOOST, now));
+    const note = queuedNote(status);
     log(`🏁 Tagesziel erreicht (${TICKETS_PER_DAY} Tickets): ${TICKETS_ALL_DONE_BOOST.name} ×1,5 für 30 min.${note}`);
     if (!silent) emitToast(`Tagesziel erreicht: Tages-Bonus ×1,5 für 30 min.${note}`, 'good');
   }
@@ -202,8 +220,10 @@ export function standupReward(s = state, now = Date.now()) {
 export function claimStandup(now = Date.now()) {
   if (!canClaimStandup(state, now)) return null;
   const info = standupReward(state, now);
+  // Retro-Tag mit voller Boost-Warteschlange: nichts auszahlen, Standup bleibt offen
+  if (info.week && !canAddBoost(now)) return { queueFull: true, text: BOOST_QUEUE_FULL_TEXT };
   Object.entries(info.reward).forEach(([res, amt]) => { if (amt > 0) add(res, amt); });
-  if (info.week) info.boostQueued = !setBoost(STANDUP_WEEK_BOOST, now);
+  if (info.week) info.boostQueued = setBoost(STANDUP_WEEK_BOOST, now) === 'queued';
   // Der Standup bringt auch das Labor voran
   info.labSped = speedUpLab(info.week ? STANDUP_WEEK_LAB_SPEEDUP_MS : STANDUP_LAB_SPEEDUP_MS);
   setState('daily', 'lastClaimDay', dayKey(now));
@@ -229,6 +249,8 @@ export function useCoffee(id, now = Date.now()) {
   if ((state.coffee.beans || 0) <= 0) return { ok: false, text: 'Kein Kaffee da – die nächste Bohne braucht Zeit.' };
   let text;
   if (id === 'espresso') {
+    // Volle Warteschlange: keine Bohne verbrauchen
+    if (!canAddBoost(now)) return { ok: false, queueFull: true, text: BOOST_QUEUE_FULL_TEXT };
     text = `Espresso: ×2 Produktion für 20 Minuten.${queuedNote(setBoost(use.boost, now))}`;
   } else if (id === 'crunch') {
     const running = state.expeditions.length;

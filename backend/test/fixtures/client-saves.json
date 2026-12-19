@@ -1,0 +1,5918 @@
+{
+ "fresh": {
+  "version": 13,
+  "resources": {
+   "scrap": 0,
+   "energy": 0,
+   "alloy": 0,
+   "components": 0,
+   "data": 0,
+   "research": 0,
+   "influence": 0,
+   "relics": 0
+  },
+  "buildings": {
+   "intern": 0,
+   "junior_dev": 0,
+   "code_monkey": 0,
+   "mid_dev": 0,
+   "staff_engineer": 0,
+   "senior_dev": 0,
+   "tech_lead": 0,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 0,
+   "freemium_model": 0,
+   "viral_app": 0,
+   "subscription_trap": 0,
+   "hedge_fund": 0,
+   "b2b_licenses": 0,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 0,
+   "npm_install": 0,
+   "devops_engineer": 0,
+   "package_manager": 0,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 0,
+   "growth_hacker": 0,
+   "brainstorming_lab": 0,
+   "agile_workshop": 0,
+   "viral_campaign": 0,
+   "tech_blogger": 0,
+   "community_mgr": 0,
+   "keynote_speaker": 0,
+   "code_archeologist": 0,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 0,
+   "hr_department": 0,
+   "scrum_master": 0,
+   "vpn_gateway": 0,
+   "legal_team": 0
+  },
+  "techs": [],
+  "projects": [],
+  "artifacts": [],
+  "colonies": [],
+  "expeditions": [],
+  "achievements": [],
+  "prestigeMilestones": [],
+  "questIndex": 0,
+  "chronicle": 0,
+  "chronicleUpgrades": {},
+  "doctrine": null,
+  "operationsMode": "balanced",
+  "activeProtocol": null,
+  "activeProtocolEndsAt": 0,
+  "protocolCooldowns": {},
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 0,
+   "total": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "totalAtLastPrestige": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "max": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "projectsBuilt": 0,
+   "expeditionsDone": 0,
+   "prestigeCount": 0,
+   "manualClicks": 0,
+   "protocolsUsed": 0,
+   "questsDone": 0,
+   "decisionsMade": 0,
+   "fleetXP": 0,
+   "fleetLevel": 0,
+   "hiresTotal": 0,
+   "techsLearned": 0,
+   "bugsFixed": 0,
+   "stockTrades": 0,
+   "sprintsDone": 0,
+   "xpEarned": 0,
+   "releasedEver": [],
+   "bestRunScrap": 0,
+   "longAbsences": 0,
+   "labHours": 0,
+   "parMarks": [],
+   "run30": {
+    "run": 0,
+    "at": 0,
+    "scrap": 0,
+    "done": false
+   },
+   "xpLog": [],
+   "treeDone": 0,
+   "treeDoneRun": 0,
+   "runStartedAt": 1797238800000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": -1,
+   "streak": 0,
+   "bestStreak": 0,
+   "claimsTotal": 0,
+   "ticketsDay": -1,
+   "tickets": [],
+   "rerolls": 0,
+   "allDoneDay": -1,
+   "ticketsDone": 0
+  },
+  "coffee": {
+   "beans": 1,
+   "nextBeanAt": 1797260400000,
+   "used": 0
+  },
+  "boost": null,
+  "boostQueue": [],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 0,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": false,
+   "inbox": []
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": []
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 1
+  },
+  "devops": {
+   "target": null,
+   "reserves": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 0,
+   "profiles": [
+    null,
+    null
+   ]
+  },
+  "lab": {
+   "running": [],
+   "done": [],
+   "levels": {},
+   "queued": []
+  },
+  "coding": {
+   "run": 0,
+   "tasks": {},
+   "repeat": {},
+   "solved": [],
+   "solvedEver": {},
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 0,
+  "nextEventAt": 1797239127124.683,
+  "lastEventAt": 0,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1797238955273.7214,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1797239058707.1584,
+  "decision": null,
+  "nextDecisionAt": 1797239292858.7856,
+  "lastDecisionId": null,
+  "stocks": {},
+  "mainframeSlots": 3,
+  "equippedChips": [],
+  "ownedChips": [],
+  "log": [
+   {
+    "text": "System init. Hello World.",
+    "time": 1797238800000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "early": {
+  "version": 13,
+  "resources": {
+   "scrap": 1002016.2642264285,
+   "energy": 1000000,
+   "alloy": 1000000,
+   "components": 1000000,
+   "data": 1000000,
+   "research": 1000000,
+   "influence": 1000000,
+   "relics": 1000000
+  },
+  "buildings": {
+   "intern": 10,
+   "junior_dev": 0,
+   "code_monkey": 0,
+   "mid_dev": 0,
+   "staff_engineer": 0,
+   "senior_dev": 0,
+   "tech_lead": 0,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 0,
+   "freemium_model": 0,
+   "viral_app": 0,
+   "subscription_trap": 0,
+   "hedge_fund": 0,
+   "b2b_licenses": 0,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 0,
+   "npm_install": 0,
+   "devops_engineer": 0,
+   "package_manager": 0,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 0,
+   "growth_hacker": 0,
+   "brainstorming_lab": 0,
+   "agile_workshop": 0,
+   "viral_campaign": 0,
+   "tech_blogger": 0,
+   "community_mgr": 0,
+   "keynote_speaker": 0,
+   "code_archeologist": 0,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 0,
+   "hr_department": 0,
+   "scrum_master": 0,
+   "vpn_gateway": 0,
+   "legal_team": 0
+  },
+  "techs": [],
+  "projects": [],
+  "artifacts": [],
+  "colonies": [],
+  "expeditions": [],
+  "achievements": [
+   "milestone_1"
+  ],
+  "prestigeMilestones": [],
+  "questIndex": 2,
+  "chronicle": 0,
+  "chronicleUpgrades": {},
+  "doctrine": null,
+  "operationsMode": "balanced",
+  "activeProtocol": null,
+  "activeProtocolEndsAt": 0,
+  "protocolCooldowns": {},
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 600,
+   "total": {
+    "scrap": 2345.8199999999993,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "totalAtLastPrestige": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "max": {
+    "scrap": 1002016.2642264285,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "projectsBuilt": 0,
+   "expeditionsDone": 0,
+   "prestigeCount": 0,
+   "manualClicks": 25,
+   "protocolsUsed": 0,
+   "questsDone": 2,
+   "decisionsMade": 0,
+   "fleetXP": 0,
+   "fleetLevel": 0,
+   "hiresTotal": 10,
+   "techsLearned": 0,
+   "bugsFixed": 0,
+   "stockTrades": 0,
+   "sprintsDone": 0,
+   "xpEarned": 0,
+   "releasedEver": [],
+   "bestRunScrap": 0,
+   "longAbsences": 0,
+   "labHours": 0,
+   "parMarks": [],
+   "run30": {
+    "run": 1797238800000,
+    "at": 1797239400000,
+    "scrap": 2345.8199999999993,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    }
+   ],
+   "treeDone": 0,
+   "treeDoneRun": 0,
+   "runStartedAt": 1797238800000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": -1,
+   "streak": 0,
+   "bestStreak": 0,
+   "claimsTotal": 0,
+   "ticketsDay": -1,
+   "tickets": [],
+   "rerolls": 0,
+   "allDoneDay": -1,
+   "ticketsDone": 0
+  },
+  "coffee": {
+   "beans": 1,
+   "nextBeanAt": 1797260400000,
+   "used": 0
+  },
+  "boost": null,
+  "boostQueue": [],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 0,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": []
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 1
+  },
+  "devops": {
+   "target": null,
+   "reserves": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 0,
+   "profiles": [
+    null,
+    null
+   ]
+  },
+  "lab": {
+   "running": [],
+   "done": [],
+   "levels": {},
+   "queued": []
+  },
+  "coding": {
+   "run": 0,
+   "tasks": {},
+   "repeat": {},
+   "solved": [],
+   "solvedEver": {},
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 1797239220000,
+  "nextEventAt": 1797239703374.611,
+  "lastEventAt": 1797239220000,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1797238955273.7214,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1797239720436.2524,
+  "decision": null,
+  "nextDecisionAt": 1797239292858.7856,
+  "lastDecisionId": null,
+  "stocks": {},
+  "mainframeSlots": 3,
+  "equippedChips": [],
+  "ownedChips": [],
+  "log": [
+   {
+    "text": "📉 StackOverflow Down! Dev-Produktion -50% für 2 Minuten.",
+    "time": 1797239100000
+   },
+   {
+    "text": "🚀 Meilenstein: Praktikant ×2 Output!",
+    "time": 1797238800000
+   },
+   {
+    "text": "Praktikant: +10.",
+    "time": 1797238800000
+   },
+   {
+    "text": "System init. Hello World.",
+    "time": 1797238800000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "midgame": {
+  "version": 13,
+  "resources": {
+   "scrap": 1e+60,
+   "energy": 1e+60,
+   "alloy": 1e+60,
+   "components": 1e+60,
+   "data": 1e+60,
+   "research": 1e+60,
+   "influence": 1e+60,
+   "relics": 1e+60
+  },
+  "buildings": {
+   "intern": 60,
+   "junior_dev": 20,
+   "code_monkey": 18,
+   "mid_dev": 31,
+   "staff_engineer": 24,
+   "senior_dev": 24,
+   "tech_lead": 26,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 46,
+   "freemium_model": 27,
+   "viral_app": 21,
+   "subscription_trap": 28,
+   "hedge_fund": 26,
+   "b2b_licenses": 24,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 23,
+   "npm_install": 21,
+   "devops_engineer": 27,
+   "package_manager": 22,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 55,
+   "growth_hacker": 26,
+   "brainstorming_lab": 18,
+   "agile_workshop": 3,
+   "viral_campaign": 0,
+   "tech_blogger": 25,
+   "community_mgr": 31,
+   "keynote_speaker": 0,
+   "code_archeologist": 21,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 20,
+   "hr_department": 20,
+   "scrum_master": 20,
+   "vpn_gateway": 20,
+   "legal_team": 20
+  },
+  "techs": [
+   "frontend_basics",
+   "javascript_core",
+   "backend_node",
+   "typescript_static",
+   "react_framework",
+   "docker_containers",
+   "agile_scrum",
+   "performance_profiling",
+   "seo_optimization",
+   "freelance_platform",
+   "cicd_pipelines",
+   "auto_expeditions_tech",
+   "stackoverflow_access",
+   "cobol_legacy",
+   "remote_work_policy",
+   "serverless_arch",
+   "auto_research_tech",
+   "vpn_networking",
+   "microservices_arch",
+   "auto_build_tech",
+   "kubernetes_orch",
+   "graphql",
+   "linkedin_networking"
+  ],
+  "projects": [
+   "todo_app",
+   "tech_blog",
+   "b2b_saas",
+   "freelance_portal",
+   "social_network",
+   "crypto_exchange",
+   "metaverse_project"
+  ],
+  "artifacts": [],
+  "colonies": [
+   {
+    "id": "26717f26-1e4e-4fe5-a832-48ff79099587",
+    "name": "Mamas Keller",
+    "world": "barren",
+    "focus": "extraction",
+    "level": 2,
+    "stability": 104
+   },
+   {
+    "id": "f32520a7-9f39-4a2b-845f-d6dd79d12b05",
+    "name": "Neo-Berlin",
+    "world": "verdant",
+    "focus": "diplomacy",
+    "level": 1,
+    "stability": 98
+   }
+  ],
+  "expeditions": [
+   {
+    "id": "d18f1d43-842e-48a8-85f2-dad70b986715",
+    "missionId": "dsgvo",
+    "name": "DSGVO-Compliance",
+    "start": 1797239401000,
+    "end": 1797250201000,
+    "powerUsed": 1.8199999999999998
+   },
+   {
+    "id": "f24b5eb4-0749-4793-91a5-73abb8125916",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239402000,
+    "end": 1797240122000,
+    "powerUsed": 0.8450000000000001
+   },
+   {
+    "id": "885a5a5a-981f-4168-8af3-fbcfc8160f00",
+    "missionId": "open_source_audit",
+    "name": "Open Source Audit",
+    "start": 1797239404000,
+    "end": 1797243904000,
+    "powerUsed": 1.1700000000000002
+   },
+   {
+    "id": "8589e0e8-5840-4038-846b-21046d67c73f",
+    "missionId": "survey",
+    "name": "Bug Bounty",
+    "start": 1797239405000,
+    "end": 1797239705000,
+    "powerUsed": 0.65
+   },
+   {
+    "id": "277257d5-d1b5-4b3b-b9dc-c647d9effa6f",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239411000,
+    "end": 1797240131000,
+    "powerUsed": 0.8450000000000001
+   }
+  ],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b"
+  ],
+  "questIndex": 18,
+  "chronicle": 0,
+  "chronicleUpgrades": {},
+  "doctrine": "efficiency",
+  "operationsMode": "efficiency",
+  "activeProtocol": "resource_surge",
+  "activeProtocolEndsAt": 1797239451000,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 621,
+   "total": {
+    "scrap": 8905792279.337547,
+    "energy": 67446671.5935666,
+    "alloy": 558130.1713481533,
+    "components": 226795.4919827617,
+    "data": 44944.74761975208,
+    "research": 922191.2358986782,
+    "influence": 357096.0459915316,
+    "relics": 547.4099717016883
+   },
+   "totalAtLastPrestige": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 7,
+   "expeditionsDone": 0,
+   "prestigeCount": 0,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 18,
+   "decisionsMade": 0,
+   "fleetXP": 0,
+   "fleetLevel": 0,
+   "hiresTotal": 747,
+   "techsLearned": 23,
+   "bugsFixed": 0,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 0,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 0,
+   "longAbsences": 0,
+   "labHours": 0,
+   "parMarks": [],
+   "run30": {
+    "run": 1797238800000,
+    "at": 1797239421000,
+    "scrap": 8905792279.337547,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1797238800000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20801,
+   "tickets": [
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 2,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_research",
+     "target": 60696,
+     "base": 54.38788178589979,
+     "done": true
+    },
+    {
+     "id": "t_missions",
+     "target": 2,
+     "base": 0,
+     "done": false
+    },
+    {
+     "id": "t_bugs",
+     "target": 2,
+     "base": 0,
+     "done": false
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": -1,
+   "ticketsDone": 2
+  },
+  "coffee": {
+   "beans": 1,
+   "nextBeanAt": 1797260400000,
+   "used": 0
+  },
+  "boost": {
+   "name": "Fixture-Boost",
+   "effects": {
+    "allMult": 2
+   },
+   "endsAt": 1797240006000
+  },
+  "boostQueue": [
+   {
+    "name": "Wartender Boost",
+    "effects": {
+     "scrapMult": 1.5
+    },
+    "duration": 300000
+   }
+  ],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 0,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": []
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 1
+  },
+  "devops": {
+   "target": null,
+   "reserves": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 0,
+   "profiles": [
+    null,
+    null
+   ]
+  },
+  "lab": {
+   "running": [],
+   "done": [],
+   "levels": {},
+   "queued": []
+  },
+  "coding": {
+   "run": 0,
+   "tasks": {},
+   "repeat": {},
+   "solved": [],
+   "solvedEver": {},
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 1797239220000,
+  "nextEventAt": 1797239703374.611,
+  "lastEventAt": 1797239220000,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1797238955273.7214,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1797239720436.2524,
+  "decision": null,
+  "nextDecisionAt": 1797239292858.7856,
+  "lastDecisionId": null,
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking"
+  ],
+  "log": [
+   {
+    "text": "✅ Ticket erledigt: Sammle 60.7 K Ideas. +8.10 B Code",
+    "time": 1797239411000
+   },
+   {
+    "text": "Auftrag gestartet: WordPress Fix.",
+    "time": 1797239411000
+   },
+   {
+    "text": "☀️ Daily Standup, Tag 1: +442 M Code, +49.8 M Revenue, +659 K Ideas.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Chip installiert: Multi-Threading Core.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Core Values: Move Fast & Break Things.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Protokoll aktiv: Kaffee-Injektion.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Sprint-Modus: Vier-Tage-Woche.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Neo-Berlin: Fokus Marketing.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Mamas Keller auf Stufe 3.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Standort eröffnet: Neo-Berlin.",
+    "time": 1797239406000
+   },
+   {
+    "text": "🏅 Errungenschaft: Ausbau.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Standort eröffnet: Mamas Keller.",
+    "time": 1797239406000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "cyberEvent": {
+  "version": 13,
+  "resources": {
+   "scrap": 1e+60,
+   "energy": 1e+60,
+   "alloy": 1e+60,
+   "components": 1e+60,
+   "data": 1e+60,
+   "research": 1e+60,
+   "influence": 1e+60,
+   "relics": 1e+60
+  },
+  "buildings": {
+   "intern": 60,
+   "junior_dev": 20,
+   "code_monkey": 18,
+   "mid_dev": 31,
+   "staff_engineer": 24,
+   "senior_dev": 24,
+   "tech_lead": 26,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 46,
+   "freemium_model": 27,
+   "viral_app": 21,
+   "subscription_trap": 28,
+   "hedge_fund": 26,
+   "b2b_licenses": 24,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 23,
+   "npm_install": 21,
+   "devops_engineer": 27,
+   "package_manager": 22,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 55,
+   "growth_hacker": 26,
+   "brainstorming_lab": 18,
+   "agile_workshop": 3,
+   "viral_campaign": 0,
+   "tech_blogger": 25,
+   "community_mgr": 31,
+   "keynote_speaker": 0,
+   "code_archeologist": 21,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 20,
+   "hr_department": 20,
+   "scrum_master": 20,
+   "vpn_gateway": 20,
+   "legal_team": 20
+  },
+  "techs": [
+   "frontend_basics",
+   "javascript_core",
+   "backend_node",
+   "typescript_static",
+   "react_framework",
+   "docker_containers",
+   "agile_scrum",
+   "performance_profiling",
+   "seo_optimization",
+   "freelance_platform",
+   "cicd_pipelines",
+   "auto_expeditions_tech",
+   "stackoverflow_access",
+   "cobol_legacy",
+   "remote_work_policy",
+   "serverless_arch",
+   "auto_research_tech",
+   "vpn_networking",
+   "microservices_arch",
+   "auto_build_tech",
+   "kubernetes_orch",
+   "graphql",
+   "linkedin_networking"
+  ],
+  "projects": [
+   "todo_app",
+   "tech_blog",
+   "b2b_saas",
+   "freelance_portal",
+   "social_network",
+   "crypto_exchange",
+   "metaverse_project"
+  ],
+  "artifacts": [],
+  "colonies": [
+   {
+    "id": "26717f26-1e4e-4fe5-a832-48ff79099587",
+    "name": "Mamas Keller",
+    "world": "barren",
+    "focus": "extraction",
+    "level": 2,
+    "stability": 104
+   },
+   {
+    "id": "f32520a7-9f39-4a2b-845f-d6dd79d12b05",
+    "name": "Neo-Berlin",
+    "world": "verdant",
+    "focus": "diplomacy",
+    "level": 1,
+    "stability": 98
+   }
+  ],
+  "expeditions": [
+   {
+    "id": "d18f1d43-842e-48a8-85f2-dad70b986715",
+    "missionId": "dsgvo",
+    "name": "DSGVO-Compliance",
+    "start": 1797239401000,
+    "end": 1797250201000,
+    "powerUsed": 1.8199999999999998
+   },
+   {
+    "id": "f24b5eb4-0749-4793-91a5-73abb8125916",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239402000,
+    "end": 1797240122000,
+    "powerUsed": 0.8450000000000001
+   },
+   {
+    "id": "885a5a5a-981f-4168-8af3-fbcfc8160f00",
+    "missionId": "open_source_audit",
+    "name": "Open Source Audit",
+    "start": 1797239404000,
+    "end": 1797243904000,
+    "powerUsed": 1.1700000000000002
+   },
+   {
+    "id": "8589e0e8-5840-4038-846b-21046d67c73f",
+    "missionId": "survey",
+    "name": "Bug Bounty",
+    "start": 1797239405000,
+    "end": 1797239705000,
+    "powerUsed": 0.65
+   },
+   {
+    "id": "277257d5-d1b5-4b3b-b9dc-c647d9effa6f",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239411000,
+    "end": 1797240131000,
+    "powerUsed": 0.8450000000000001
+   }
+  ],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b"
+  ],
+  "questIndex": 18,
+  "chronicle": 0,
+  "chronicleUpgrades": {},
+  "doctrine": "efficiency",
+  "operationsMode": "efficiency",
+  "activeProtocol": "resource_surge",
+  "activeProtocolEndsAt": 1797239451000,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 621,
+   "total": {
+    "scrap": 8905792279.337547,
+    "energy": 67446671.5935666,
+    "alloy": 558130.1713481533,
+    "components": 226795.4919827617,
+    "data": 44944.74761975208,
+    "research": 922191.2358986782,
+    "influence": 357096.0459915316,
+    "relics": 547.4099717016883
+   },
+   "totalAtLastPrestige": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 7,
+   "expeditionsDone": 0,
+   "prestigeCount": 0,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 18,
+   "decisionsMade": 0,
+   "fleetXP": 0,
+   "fleetLevel": 0,
+   "hiresTotal": 747,
+   "techsLearned": 23,
+   "bugsFixed": 0,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 0,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 0,
+   "longAbsences": 0,
+   "labHours": 0,
+   "parMarks": [],
+   "run30": {
+    "run": 1797238800000,
+    "at": 1797239421000,
+    "scrap": 8905792279.337547,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1797238800000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20801,
+   "tickets": [
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 2,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_research",
+     "target": 60696,
+     "base": 54.38788178589979,
+     "done": true
+    },
+    {
+     "id": "t_missions",
+     "target": 2,
+     "base": 0,
+     "done": false
+    },
+    {
+     "id": "t_bugs",
+     "target": 2,
+     "base": 0,
+     "done": false
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": -1,
+   "ticketsDone": 2
+  },
+  "coffee": {
+   "beans": 1,
+   "nextBeanAt": 1797260400000,
+   "used": 0
+  },
+  "boost": {
+   "name": "Fixture-Boost",
+   "effects": {
+    "allMult": 2
+   },
+   "endsAt": 1797240006000
+  },
+  "boostQueue": [
+   {
+    "name": "Wartender Boost",
+    "effects": {
+     "scrapMult": 1.5
+    },
+    "duration": 300000
+   }
+  ],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 0,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": []
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 1
+  },
+  "devops": {
+   "target": null,
+   "reserves": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 0,
+   "profiles": [
+    null,
+    null
+   ]
+  },
+  "lab": {
+   "running": [],
+   "done": [],
+   "levels": {},
+   "queued": []
+  },
+  "coding": {
+   "run": 0,
+   "tasks": {},
+   "repeat": {},
+   "solved": [],
+   "solvedEver": {},
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 1797239220000,
+  "nextEventAt": 1797239703374.611,
+  "lastEventAt": 1797239220000,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1797238955273.7214,
+  "cyberEvent": {
+   "id": "github_trending",
+   "name": "GitHub Trending",
+   "desc": "Dein Repo ist auf GitHub Trending! Extra Legacy Code für 3 Minuten.",
+   "type": "passive",
+   "color": "gold",
+   "icon": "⭐",
+   "clicksRequired": 0,
+   "clicksDone": 0,
+   "startedAt": 1797239421000,
+   "endsAt": 1797239426000
+  },
+  "nextCyberEventAt": 1797240075504.031,
+  "decision": null,
+  "nextDecisionAt": 1797239292858.7856,
+  "lastDecisionId": null,
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking"
+  ],
+  "log": [
+   {
+    "text": "✅ Ticket erledigt: Sammle 60.7 K Ideas. +8.10 B Code",
+    "time": 1797239411000
+   },
+   {
+    "text": "Auftrag gestartet: WordPress Fix.",
+    "time": 1797239411000
+   },
+   {
+    "text": "☀️ Daily Standup, Tag 1: +442 M Code, +49.8 M Revenue, +659 K Ideas.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Chip installiert: Multi-Threading Core.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Core Values: Move Fast & Break Things.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Protokoll aktiv: Kaffee-Injektion.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Sprint-Modus: Vier-Tage-Woche.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Neo-Berlin: Fokus Marketing.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Mamas Keller auf Stufe 3.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Standort eröffnet: Neo-Berlin.",
+    "time": 1797239406000
+   },
+   {
+    "text": "🏅 Errungenschaft: Ausbau.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Standort eröffnet: Mamas Keller.",
+    "time": 1797239406000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "decision": {
+  "version": 13,
+  "resources": {
+   "scrap": 1e+60,
+   "energy": 1e+60,
+   "alloy": 1e+60,
+   "components": 1e+60,
+   "data": 1e+60,
+   "research": 1e+60,
+   "influence": 1e+60,
+   "relics": 1e+60
+  },
+  "buildings": {
+   "intern": 60,
+   "junior_dev": 20,
+   "code_monkey": 18,
+   "mid_dev": 31,
+   "staff_engineer": 24,
+   "senior_dev": 24,
+   "tech_lead": 26,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 46,
+   "freemium_model": 27,
+   "viral_app": 21,
+   "subscription_trap": 28,
+   "hedge_fund": 26,
+   "b2b_licenses": 24,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 23,
+   "npm_install": 21,
+   "devops_engineer": 27,
+   "package_manager": 22,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 55,
+   "growth_hacker": 26,
+   "brainstorming_lab": 18,
+   "agile_workshop": 3,
+   "viral_campaign": 0,
+   "tech_blogger": 25,
+   "community_mgr": 31,
+   "keynote_speaker": 0,
+   "code_archeologist": 21,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 20,
+   "hr_department": 20,
+   "scrum_master": 20,
+   "vpn_gateway": 20,
+   "legal_team": 20
+  },
+  "techs": [
+   "frontend_basics",
+   "javascript_core",
+   "backend_node",
+   "typescript_static",
+   "react_framework",
+   "docker_containers",
+   "agile_scrum",
+   "performance_profiling",
+   "seo_optimization",
+   "freelance_platform",
+   "cicd_pipelines",
+   "auto_expeditions_tech",
+   "stackoverflow_access",
+   "cobol_legacy",
+   "remote_work_policy",
+   "serverless_arch",
+   "auto_research_tech",
+   "vpn_networking",
+   "microservices_arch",
+   "auto_build_tech",
+   "kubernetes_orch",
+   "graphql",
+   "linkedin_networking"
+  ],
+  "projects": [
+   "todo_app",
+   "tech_blog",
+   "b2b_saas",
+   "freelance_portal",
+   "social_network",
+   "crypto_exchange",
+   "metaverse_project"
+  ],
+  "artifacts": [],
+  "colonies": [
+   {
+    "id": "26717f26-1e4e-4fe5-a832-48ff79099587",
+    "name": "Mamas Keller",
+    "world": "barren",
+    "focus": "extraction",
+    "level": 2,
+    "stability": 104
+   },
+   {
+    "id": "f32520a7-9f39-4a2b-845f-d6dd79d12b05",
+    "name": "Neo-Berlin",
+    "world": "verdant",
+    "focus": "diplomacy",
+    "level": 1,
+    "stability": 98
+   }
+  ],
+  "expeditions": [
+   {
+    "id": "d18f1d43-842e-48a8-85f2-dad70b986715",
+    "missionId": "dsgvo",
+    "name": "DSGVO-Compliance",
+    "start": 1797239401000,
+    "end": 1797250201000,
+    "powerUsed": 1.8199999999999998
+   },
+   {
+    "id": "f24b5eb4-0749-4793-91a5-73abb8125916",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239402000,
+    "end": 1797240122000,
+    "powerUsed": 0.8450000000000001
+   },
+   {
+    "id": "885a5a5a-981f-4168-8af3-fbcfc8160f00",
+    "missionId": "open_source_audit",
+    "name": "Open Source Audit",
+    "start": 1797239404000,
+    "end": 1797243904000,
+    "powerUsed": 1.1700000000000002
+   },
+   {
+    "id": "8589e0e8-5840-4038-846b-21046d67c73f",
+    "missionId": "survey",
+    "name": "Bug Bounty",
+    "start": 1797239405000,
+    "end": 1797239705000,
+    "powerUsed": 0.65
+   },
+   {
+    "id": "277257d5-d1b5-4b3b-b9dc-c647d9effa6f",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239411000,
+    "end": 1797240131000,
+    "powerUsed": 0.8450000000000001
+   }
+  ],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b"
+  ],
+  "questIndex": 18,
+  "chronicle": 0,
+  "chronicleUpgrades": {},
+  "doctrine": "efficiency",
+  "operationsMode": "efficiency",
+  "activeProtocol": "resource_surge",
+  "activeProtocolEndsAt": 1797239451000,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 621,
+   "total": {
+    "scrap": 8905792279.337547,
+    "energy": 67446671.5935666,
+    "alloy": 558130.1713481533,
+    "components": 226795.4919827617,
+    "data": 44944.74761975208,
+    "research": 922191.2358986782,
+    "influence": 357096.0459915316,
+    "relics": 547.4099717016883
+   },
+   "totalAtLastPrestige": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 7,
+   "expeditionsDone": 0,
+   "prestigeCount": 0,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 18,
+   "decisionsMade": 0,
+   "fleetXP": 0,
+   "fleetLevel": 0,
+   "hiresTotal": 747,
+   "techsLearned": 23,
+   "bugsFixed": 0,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 0,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 0,
+   "longAbsences": 0,
+   "labHours": 0,
+   "parMarks": [],
+   "run30": {
+    "run": 1797238800000,
+    "at": 1797239421000,
+    "scrap": 8905792279.337547,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1797238800000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20801,
+   "tickets": [
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 2,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_research",
+     "target": 60696,
+     "base": 54.38788178589979,
+     "done": true
+    },
+    {
+     "id": "t_missions",
+     "target": 2,
+     "base": 0,
+     "done": false
+    },
+    {
+     "id": "t_bugs",
+     "target": 2,
+     "base": 0,
+     "done": false
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": -1,
+   "ticketsDone": 2
+  },
+  "coffee": {
+   "beans": 1,
+   "nextBeanAt": 1797260400000,
+   "used": 0
+  },
+  "boost": {
+   "name": "Fixture-Boost",
+   "effects": {
+    "allMult": 2
+   },
+   "endsAt": 1797240006000
+  },
+  "boostQueue": [
+   {
+    "name": "Wartender Boost",
+    "effects": {
+     "scrapMult": 1.5
+    },
+    "duration": 300000
+   }
+  ],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 0,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": []
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 1
+  },
+  "devops": {
+   "target": null,
+   "reserves": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 0,
+   "profiles": [
+    null,
+    null
+   ]
+  },
+  "lab": {
+   "running": [],
+   "done": [],
+   "levels": {},
+   "queued": []
+  },
+  "coding": {
+   "run": 0,
+   "tasks": {},
+   "repeat": {},
+   "solved": [],
+   "solvedEver": {},
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 1797239220000,
+  "nextEventAt": 1797239703374.611,
+  "lastEventAt": 1797239220000,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1797238955273.7214,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1797240075504.031,
+  "decision": {
+   "id": "bugbounty",
+   "startedAt": 1797239421000,
+   "endsAt": 1797239511000
+  },
+  "nextDecisionAt": 1797239901791.695,
+  "lastDecisionId": null,
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking"
+  ],
+  "log": [
+   {
+    "text": "❓ Entscheidung: Security-Forscher meldet Lücke.",
+    "time": 1797239421000
+   },
+   {
+    "text": "✅ Ticket erledigt: Sammle 60.7 K Ideas. +8.10 B Code",
+    "time": 1797239411000
+   },
+   {
+    "text": "Auftrag gestartet: WordPress Fix.",
+    "time": 1797239411000
+   },
+   {
+    "text": "☀️ Daily Standup, Tag 1: +442 M Code, +49.8 M Revenue, +659 K Ideas.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Chip installiert: Multi-Threading Core.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Core Values: Move Fast & Break Things.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Protokoll aktiv: Kaffee-Injektion.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Sprint-Modus: Vier-Tage-Woche.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Neo-Berlin: Fokus Marketing.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Mamas Keller auf Stufe 3.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Standort eröffnet: Neo-Berlin.",
+    "time": 1797239406000
+   },
+   {
+    "text": "🏅 Errungenschaft: Ausbau.",
+    "time": 1797239406000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "event": {
+  "version": 13,
+  "resources": {
+   "scrap": 1e+60,
+   "energy": 1e+60,
+   "alloy": 9e+59,
+   "components": 1e+60,
+   "data": 1e+60,
+   "research": 1e+60,
+   "influence": 1e+60,
+   "relics": 1e+60
+  },
+  "buildings": {
+   "intern": 64,
+   "junior_dev": 20,
+   "code_monkey": 22,
+   "mid_dev": 34,
+   "staff_engineer": 26,
+   "senior_dev": 28,
+   "tech_lead": 29,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 49,
+   "freemium_model": 30,
+   "viral_app": 24,
+   "subscription_trap": 31,
+   "hedge_fund": 28,
+   "b2b_licenses": 26,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 25,
+   "npm_install": 25,
+   "devops_engineer": 30,
+   "package_manager": 25,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 58,
+   "growth_hacker": 28,
+   "brainstorming_lab": 21,
+   "agile_workshop": 5,
+   "viral_campaign": 0,
+   "tech_blogger": 29,
+   "community_mgr": 32,
+   "keynote_speaker": 0,
+   "code_archeologist": 22,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 20,
+   "hr_department": 20,
+   "scrum_master": 20,
+   "vpn_gateway": 20,
+   "legal_team": 20
+  },
+  "techs": [
+   "frontend_basics",
+   "javascript_core",
+   "backend_node",
+   "typescript_static",
+   "react_framework",
+   "docker_containers",
+   "agile_scrum",
+   "performance_profiling",
+   "seo_optimization",
+   "freelance_platform",
+   "cicd_pipelines",
+   "auto_expeditions_tech",
+   "stackoverflow_access",
+   "cobol_legacy",
+   "remote_work_policy",
+   "serverless_arch",
+   "auto_research_tech",
+   "vpn_networking",
+   "microservices_arch",
+   "auto_build_tech",
+   "kubernetes_orch",
+   "graphql",
+   "linkedin_networking"
+  ],
+  "projects": [
+   "todo_app",
+   "tech_blog",
+   "b2b_saas",
+   "freelance_portal",
+   "social_network",
+   "crypto_exchange",
+   "metaverse_project"
+  ],
+  "artifacts": [],
+  "colonies": [
+   {
+    "id": "26717f26-1e4e-4fe5-a832-48ff79099587",
+    "name": "Mamas Keller",
+    "world": "barren",
+    "focus": "extraction",
+    "level": 2,
+    "stability": 104
+   },
+   {
+    "id": "f32520a7-9f39-4a2b-845f-d6dd79d12b05",
+    "name": "Neo-Berlin",
+    "world": "verdant",
+    "focus": "diplomacy",
+    "level": 1,
+    "stability": 98
+   }
+  ],
+  "expeditions": [
+   {
+    "id": "d18f1d43-842e-48a8-85f2-dad70b986715",
+    "missionId": "dsgvo",
+    "name": "DSGVO-Compliance",
+    "start": 1797239401000,
+    "end": 1797250201000,
+    "powerUsed": 1.8199999999999998
+   },
+   {
+    "id": "f24b5eb4-0749-4793-91a5-73abb8125916",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239402000,
+    "end": 1797240122000,
+    "powerUsed": 0.8450000000000001
+   },
+   {
+    "id": "885a5a5a-981f-4168-8af3-fbcfc8160f00",
+    "missionId": "open_source_audit",
+    "name": "Open Source Audit",
+    "start": 1797239404000,
+    "end": 1797243904000,
+    "powerUsed": 1.1700000000000002
+   },
+   {
+    "id": "8589e0e8-5840-4038-846b-21046d67c73f",
+    "missionId": "survey",
+    "name": "Bug Bounty",
+    "start": 1797239405000,
+    "end": 1797239705000,
+    "powerUsed": 0.65
+   },
+   {
+    "id": "277257d5-d1b5-4b3b-b9dc-c647d9effa6f",
+    "missionId": "salvage",
+    "name": "WordPress Fix",
+    "start": 1797239411000,
+    "end": 1797240131000,
+    "powerUsed": 0.8450000000000001
+   }
+  ],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500",
+   "data_50k"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b"
+  ],
+  "questIndex": 18,
+  "chronicle": 0,
+  "chronicleUpgrades": {},
+  "doctrine": "efficiency",
+  "operationsMode": "efficiency",
+  "activeProtocol": "resource_surge",
+  "activeProtocolEndsAt": 1797239451000,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 626,
+   "total": {
+    "scrap": 9801643246.167276,
+    "energy": 100890879.66445376,
+    "alloy": 2196752.627268558,
+    "components": 554292.3743506246,
+    "data": 180484.58112773352,
+    "research": 1381303.3706993882,
+    "influence": 971394.9398968747,
+    "relics": 1387.4355011108382
+   },
+   "totalAtLastPrestige": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 7,
+   "expeditionsDone": 0,
+   "prestigeCount": 0,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 18,
+   "decisionsMade": 1,
+   "fleetXP": 0,
+   "fleetLevel": 0,
+   "hiresTotal": 811,
+   "techsLearned": 23,
+   "bugsFixed": 1,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 0,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 0,
+   "longAbsences": 0,
+   "labHours": 0,
+   "parMarks": [],
+   "run30": {
+    "run": 1797238800000,
+    "at": 1797239426000,
+    "scrap": 9801643246.167276,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1797238800000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20801,
+   "tickets": [
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 2,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_research",
+     "target": 60696,
+     "base": 54.38788178589979,
+     "done": true
+    },
+    {
+     "id": "t_missions",
+     "target": 2,
+     "base": 0,
+     "done": false
+    },
+    {
+     "id": "t_bugs",
+     "target": 2,
+     "base": 0,
+     "done": false
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": -1,
+   "ticketsDone": 2
+  },
+  "coffee": {
+   "beans": 1,
+   "nextBeanAt": 1797260400000,
+   "used": 0
+  },
+  "boost": {
+   "name": "Fixture-Boost",
+   "effects": {
+    "allMult": 2
+   },
+   "endsAt": 1797240006000
+  },
+  "boostQueue": [
+   {
+    "name": "Wartender Boost",
+    "effects": {
+     "scrapMult": 1.5
+    },
+    "duration": 300000
+   }
+  ],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 0,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": []
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 1
+  },
+  "devops": {
+   "target": null,
+   "reserves": {
+    "scrap": 0,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 0,
+   "profiles": [
+    null,
+    null
+   ]
+  },
+  "lab": {
+   "running": [],
+   "done": [],
+   "levels": {},
+   "queued": []
+  },
+  "coding": {
+   "run": 0,
+   "tasks": {},
+   "repeat": {},
+   "solved": [],
+   "solvedEver": {},
+   "seenRun": 0
+  },
+  "event": {
+   "name": "Coffee Rush",
+   "desc": "Gesamt ×3",
+   "duration": 60000,
+   "effects": {
+    "allMult": 3
+   }
+  },
+  "eventEnds": 1797239481000,
+  "nextEventAt": 1797239703374.611,
+  "lastEventAt": 1797239220000,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1797239871824.1025,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1797240075504.031,
+  "decision": null,
+  "nextDecisionAt": 1797239901791.695,
+  "lastDecisionId": "bugbounty",
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking"
+  ],
+  "log": [
+   {
+    "text": "🐛 Coffee Rush! ×3 Produktion für 60s.",
+    "time": 1797239421000
+   },
+   {
+    "text": "❓ Entscheidung: Security-Forscher meldet Lücke.",
+    "time": 1797239421000
+   },
+   {
+    "text": "✅ Ticket erledigt: Sammle 60.7 K Ideas. +8.10 B Code",
+    "time": 1797239411000
+   },
+   {
+    "text": "Auftrag gestartet: WordPress Fix.",
+    "time": 1797239411000
+   },
+   {
+    "text": "☀️ Daily Standup, Tag 1: +442 M Code, +49.8 M Revenue, +659 K Ideas.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Chip installiert: Multi-Threading Core.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Core Values: Move Fast & Break Things.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Protokoll aktiv: Kaffee-Injektion.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Sprint-Modus: Vier-Tage-Woche.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Neo-Berlin: Fokus Marketing.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Mamas Keller auf Stufe 3.",
+    "time": 1797239406000
+   },
+   {
+    "text": "Standort eröffnet: Neo-Berlin.",
+    "time": 1797239406000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "afterRefactor": {
+  "version": 13,
+  "resources": {
+   "scrap": 1e+60,
+   "energy": 1e+60,
+   "alloy": 1e+60,
+   "components": 1e+60,
+   "data": 1e+60,
+   "research": 1e+60,
+   "influence": 1e+60,
+   "relics": 1e+60
+  },
+  "buildings": {
+   "intern": 14,
+   "junior_dev": 13,
+   "code_monkey": 11,
+   "mid_dev": 8,
+   "staff_engineer": 5,
+   "senior_dev": 0,
+   "tech_lead": 0,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 14,
+   "freemium_model": 13,
+   "viral_app": 9,
+   "subscription_trap": 5,
+   "hedge_fund": 0,
+   "b2b_licenses": 0,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 12,
+   "npm_install": 7,
+   "devops_engineer": 4,
+   "package_manager": 2,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 11,
+   "growth_hacker": 1,
+   "brainstorming_lab": 2,
+   "agile_workshop": 0,
+   "viral_campaign": 0,
+   "tech_blogger": 6,
+   "community_mgr": 1,
+   "keynote_speaker": 0,
+   "code_archeologist": 2,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 5,
+   "hr_department": 3,
+   "scrum_master": 0,
+   "vpn_gateway": 0,
+   "legal_team": 0
+  },
+  "techs": [
+   "frontend_basics",
+   "javascript_core",
+   "backend_node",
+   "typescript_static",
+   "react_framework",
+   "docker_containers",
+   "agile_scrum",
+   "performance_profiling",
+   "seo_optimization",
+   "freelance_platform",
+   "cicd_pipelines",
+   "auto_expeditions_tech",
+   "stackoverflow_access",
+   "cobol_legacy",
+   "remote_work_policy",
+   "serverless_arch"
+  ],
+  "projects": [
+   "todo_app"
+  ],
+  "artifacts": [],
+  "colonies": [],
+  "expeditions": [
+   {
+    "id": "ab13f4cf-7685-4c67-aeff-05e56ee81a5b",
+    "missionId": "dsgvo",
+    "name": "DSGVO-Compliance",
+    "start": 1800350246000,
+    "end": 1800361046000,
+    "powerUsed": 1.8199999999999998
+   },
+   {
+    "id": "bbfa4635-10b1-42b9-a6ee-b3520af08743",
+    "missionId": "survey",
+    "name": "Bug Bounty",
+    "start": 1800350246000,
+    "end": 1800350546000,
+    "powerUsed": 0.65
+   }
+  ],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500",
+   "data_50k",
+   "prestige_1",
+   "round_seed",
+   "round_series_a",
+   "lab_10"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b",
+   "pm_research_50m",
+   "pm_first_prestige"
+  ],
+  "questIndex": 22,
+  "chronicle": 1e+30,
+  "chronicleUpgrades": {
+   "origin": 1,
+   "monument": 1,
+   "deep_time": 1,
+   "bureau": 1,
+   "logistics": 1,
+   "resonance": 1,
+   "funds": 1,
+   "epoch": 1,
+   "time_dilation": 1,
+   "infinite_synergy": 1,
+   "quantum_click": 1
+  },
+  "doctrine": null,
+  "operationsMode": "balanced",
+  "activeProtocol": null,
+  "activeProtocolEndsAt": 0,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 1046,
+   "total": {
+    "scrap": 42290254006.42224,
+    "energy": 1218582323.178494,
+    "alloy": 52325439.83226462,
+    "components": 22258933.21850188,
+    "data": 3907042.101897448,
+    "research": 36545990.19165742,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "totalAtLastPrestige": {
+    "scrap": 42284451432.93263,
+    "energy": 1218398039.7945135,
+    "alloy": 52313674.1733741,
+    "components": 22258551.223151714,
+    "data": 3906640.295744704,
+    "research": 36539530.38933441,
+    "influence": 18465568.452138733,
+    "relics": 50077.96124533996
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 8,
+   "expeditionsDone": 1,
+   "prestigeCount": 1,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 22,
+   "decisionsMade": 1,
+   "fleetXP": 10,
+   "fleetLevel": 0,
+   "hiresTotal": 1260,
+   "techsLearned": 39,
+   "bugsFixed": 1,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 181,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 42284451432.93263,
+   "longAbsences": 0,
+   "labHours": 212.5,
+   "parMarks": [],
+   "run30": {
+    "run": 1797239726000,
+    "at": 0,
+    "scrap": 0,
+    "done": true
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    },
+    {
+     "t": 1797239726000,
+     "xp": 181
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1797239726000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20837,
+   "tickets": [
+    {
+     "id": "t_research",
+     "target": 2152,
+     "base": 36539530.38933441,
+     "done": true
+    },
+    {
+     "id": "t_techs",
+     "target": 1,
+     "base": 27,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_hires",
+     "target": 15,
+     "base": 1128,
+     "done": true
+    },
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 19,
+     "done": false
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": 20837,
+   "ticketsDone": 5
+  },
+  "coffee": {
+   "beans": 3,
+   "nextBeanAt": 0,
+   "used": 0
+  },
+  "boost": {
+   "name": "Wartender Boost",
+   "effects": {
+    "scrapMult": 1.5
+   },
+   "endsAt": 1800350456000
+  },
+  "boostQueue": [
+   {
+    "name": "Tages-Bonus",
+    "effects": {
+     "allMult": 1.5
+    },
+    "duration": 1800000
+   }
+  ],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 2,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_refactor",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_lab",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_seed",
+     "at": 1800350126000,
+     "read": true,
+     "choice": 0
+    },
+    {
+     "id": "round_series_a",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "lab_3",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "hackathon_5",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_unlock",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_first",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": [
+    {
+     "requestId": "f3c27b8c608f4d95af75353d1f6d3030",
+     "projectId": 1,
+     "type": "code",
+     "cost": {
+      "scrap": 3472
+     },
+     "at": 1800350126000
+    }
+   ]
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 2
+  },
+  "devops": {
+   "target": {
+    "kind": "project",
+    "id": "tech_blog"
+   },
+   "reserves": {
+    "scrap": 15,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 1,
+   "profiles": [
+    {
+     "auto": {
+      "build": true,
+      "research": true,
+      "expeditions": true,
+      "projects": true
+     },
+     "reserves": {
+      "scrap": 15,
+      "energy": 0,
+      "alloy": 0,
+      "components": 0,
+      "data": 0,
+      "research": 0,
+      "influence": 0,
+      "relics": 0
+     },
+     "missionFocus": "power",
+     "operationsMode": "balanced",
+     "converterThrottle": 1
+    },
+    null
+   ]
+  },
+  "lab": {
+   "running": [
+    {
+     "id": "hackathon",
+     "startedAt": 1800350126000,
+     "endsAt": 1800404126000,
+     "hours": 15
+    },
+    {
+     "id": "patent_pool",
+     "startedAt": 1800350126000,
+     "endsAt": 1800414926000,
+     "hours": 18
+    }
+   ],
+   "done": [
+    "term_sheet",
+    "async_standups",
+    "hiring_pipeline",
+    "sales_playbook",
+    "onboarding_docs",
+    "remote_culture",
+    "ml_pipeline",
+    "career_ladder",
+    "release_planning",
+    "budget_policy",
+    "freelance_matching",
+    "config_as_code"
+   ],
+   "levels": {
+    "hackathon": 6,
+    "patent_pool": 6
+   },
+   "queued": [
+    {
+     "id": "hackathon",
+     "cost": {
+      "influence": 100,
+      "relics": 100
+     },
+     "queuedAt": 1800350126000
+    }
+   ]
+  },
+  "coding": {
+   "run": 1797239726000,
+   "tasks": {
+    "1": "notenschluessel",
+    "2": "initialen",
+    "3": "quersumme",
+    "4": "woerter_zaehlen",
+    "5": "collatz",
+    "6": "haeufigster",
+    "7": "pascal",
+    "8": "luhn",
+    "9": "teilsumme",
+    "10": "labyrinth"
+   },
+   "repeat": {},
+   "solved": [
+    1
+   ],
+   "solvedEver": {
+    "notenschluessel": 1797239726000
+   },
+   "seenRun": 0
+  },
+  "event": {
+   "name": "SO Down",
+   "desc": "Code −10%",
+   "duration": 120000,
+   "effects": {
+    "scrapMult": 0.5,
+    "alloyMult": 0.5,
+    "componentsMult": 0.5
+   }
+  },
+  "eventEnds": 1800350306000,
+  "nextEventAt": 1797240185659.76,
+  "lastEventAt": 0,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1797239898676.0852,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1800350620277.6748,
+  "decision": null,
+  "nextDecisionAt": 1797240304052.6108,
+  "lastDecisionId": "bugbounty",
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking"
+  ],
+  "log": [
+   {
+    "text": "🎯 Sparziel: Tech Blog.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Serverless.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Remote Work.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: COBOL.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auftrag gestartet: Bug Bounty.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auftrag gestartet: DSGVO-Compliance.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Stack Overflow Zugang.",
+    "time": 1800350246000
+   },
+   {
+    "text": "🏁 Tagesziel erreicht (3 Tickets): Tages-Bonus ×1,5 für 30 min. Startet, sobald der laufende Boost endet.",
+    "time": 1800350216000
+   },
+   {
+    "text": "✅ Ticket erledigt: Sammle 2.15 K Ideas. +4.29 M Code",
+    "time": 1800350216000
+   },
+   {
+    "text": "Auto-Learn: Auto-Freelance.",
+    "time": 1800350216000
+   },
+   {
+    "text": "Auto-Learn: CI/CD Pipelines.",
+    "time": 1800350216000
+   },
+   {
+    "text": "Auto-Learn: Upwork Account.",
+    "time": 1800350216000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "sprintManual": {
+  "version": 13,
+  "resources": {
+   "scrap": 11894.893012529279,
+   "energy": 131.9778832310929,
+   "alloy": 0,
+   "components": 0,
+   "data": 0,
+   "research": 40,
+   "influence": 0,
+   "relics": 0
+  },
+  "buildings": {
+   "intern": 3,
+   "junior_dev": 0,
+   "code_monkey": 0,
+   "mid_dev": 0,
+   "staff_engineer": 0,
+   "senior_dev": 0,
+   "tech_lead": 0,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 2,
+   "freemium_model": 0,
+   "viral_app": 0,
+   "subscription_trap": 0,
+   "hedge_fund": 0,
+   "b2b_licenses": 0,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 0,
+   "npm_install": 0,
+   "devops_engineer": 0,
+   "package_manager": 0,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 0,
+   "growth_hacker": 0,
+   "brainstorming_lab": 0,
+   "agile_workshop": 0,
+   "viral_campaign": 0,
+   "tech_blogger": 0,
+   "community_mgr": 0,
+   "keynote_speaker": 0,
+   "code_archeologist": 0,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 0,
+   "hr_department": 0,
+   "scrum_master": 0,
+   "vpn_gateway": 0,
+   "legal_team": 0
+  },
+  "techs": [],
+  "projects": [],
+  "artifacts": [],
+  "colonies": [],
+  "expeditions": [],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500",
+   "data_50k",
+   "prestige_1",
+   "round_seed",
+   "round_series_a",
+   "lab_10"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b",
+   "pm_research_50m",
+   "pm_first_prestige"
+  ],
+  "questIndex": 22,
+  "chronicle": 1e+30,
+  "chronicleUpgrades": {
+   "origin": 1,
+   "monument": 1,
+   "deep_time": 1,
+   "bureau": 1,
+   "logistics": 1,
+   "resonance": 1,
+   "funds": 1,
+   "epoch": 1,
+   "time_dilation": 1,
+   "infinite_synergy": 1,
+   "quantum_click": 1
+  },
+  "doctrine": null,
+  "operationsMode": "balanced",
+  "activeProtocol": null,
+  "activeProtocolEndsAt": 0,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 1066,
+   "total": {
+    "scrap": 42290265751.31525,
+    "energy": 1218582395.1563773,
+    "alloy": 52325439.83226462,
+    "components": 22258933.21850188,
+    "data": 3907042.101897448,
+    "research": 36546030.19165742,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "totalAtLastPrestige": {
+    "scrap": 42290254006.42224,
+    "energy": 1218582323.178494,
+    "alloy": 52325439.83226462,
+    "components": 22258933.21850188,
+    "data": 3907042.101897448,
+    "research": 36545990.19165742,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 8,
+   "expeditionsDone": 1,
+   "prestigeCount": 2,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 22,
+   "decisionsMade": 1,
+   "fleetXP": 10,
+   "fleetLevel": 0,
+   "hiresTotal": 1260,
+   "techsLearned": 39,
+   "bugsFixed": 1,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 193,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 42284451432.93263,
+   "longAbsences": 0,
+   "labHours": 212.5,
+   "parMarks": [],
+   "run30": {
+    "run": 1800350246000,
+    "at": 1800350266000,
+    "scrap": 11744.893005371094,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    },
+    {
+     "t": 1797239726000,
+     "xp": 181
+    },
+    {
+     "t": 1800350246000,
+     "xp": 193
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1800350246000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20837,
+   "tickets": [
+    {
+     "id": "t_research",
+     "target": 2152,
+     "base": 36539530.38933441,
+     "done": true
+    },
+    {
+     "id": "t_techs",
+     "target": 1,
+     "base": 27,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_hires",
+     "target": 15,
+     "base": 1128,
+     "done": true
+    },
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 19,
+     "done": true
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": 20837,
+   "ticketsDone": 6
+  },
+  "coffee": {
+   "beans": 3,
+   "nextBeanAt": 0,
+   "used": 0
+  },
+  "boost": {
+   "name": "Wartender Boost",
+   "effects": {
+    "scrapMult": 1.5
+   },
+   "endsAt": 1800350456000
+  },
+  "boostQueue": [
+   {
+    "name": "Tages-Bonus",
+    "effects": {
+     "allMult": 1.5
+    },
+    "duration": 1800000
+   }
+  ],
+  "challenge": "sp_manual",
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 2,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_refactor",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_lab",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_seed",
+     "at": 1800350126000,
+     "read": true,
+     "choice": 0
+    },
+    {
+     "id": "round_series_a",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "lab_3",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "hackathon_5",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_unlock",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_first",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": [
+    {
+     "requestId": "f3c27b8c608f4d95af75353d1f6d3030",
+     "projectId": 1,
+     "type": "code",
+     "cost": {
+      "scrap": 3472
+     },
+     "at": 1800350126000
+    }
+   ]
+  },
+  "weekly": {
+   "week": "",
+   "sprintBest": 0,
+   "attempts": 0,
+   "labSlots": 2
+  },
+  "devops": {
+   "target": {
+    "kind": "project",
+    "id": "tech_blog"
+   },
+   "reserves": {
+    "scrap": 15,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 1,
+   "profiles": [
+    {
+     "auto": {
+      "build": true,
+      "research": true,
+      "expeditions": true,
+      "projects": true
+     },
+     "reserves": {
+      "scrap": 15,
+      "energy": 0,
+      "alloy": 0,
+      "components": 0,
+      "data": 0,
+      "research": 0,
+      "influence": 0,
+      "relics": 0
+     },
+     "missionFocus": "power",
+     "operationsMode": "balanced",
+     "converterThrottle": 1
+    },
+    null
+   ]
+  },
+  "lab": {
+   "running": [
+    {
+     "id": "hackathon",
+     "startedAt": 1800350126000,
+     "endsAt": 1800404126000,
+     "hours": 15
+    },
+    {
+     "id": "patent_pool",
+     "startedAt": 1800350126000,
+     "endsAt": 1800414926000,
+     "hours": 18
+    }
+   ],
+   "done": [
+    "term_sheet",
+    "async_standups",
+    "hiring_pipeline",
+    "sales_playbook",
+    "onboarding_docs",
+    "remote_culture",
+    "ml_pipeline",
+    "career_ladder",
+    "release_planning",
+    "budget_policy",
+    "freelance_matching",
+    "config_as_code"
+   ],
+   "levels": {
+    "hackathon": 6,
+    "patent_pool": 6
+   },
+   "queued": [
+    {
+     "id": "hackathon",
+     "cost": {
+      "influence": 100,
+      "relics": 100
+     },
+     "queuedAt": 1800350126000
+    }
+   ]
+  },
+  "coding": {
+   "run": 1797239726000,
+   "tasks": {
+    "1": "notenschluessel",
+    "2": "initialen",
+    "3": "quersumme",
+    "4": "woerter_zaehlen",
+    "5": "collatz",
+    "6": "haeufigster",
+    "7": "pascal",
+    "8": "luhn",
+    "9": "teilsumme",
+    "10": "labyrinth"
+   },
+   "repeat": {},
+   "solved": [
+    1
+   ],
+   "solvedEver": {
+    "notenschluessel": 1797239726000
+   },
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 0,
+  "nextEventAt": 1800350533937.847,
+  "lastEventAt": 0,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1800350338032.7546,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1800350610373.3584,
+  "decision": null,
+  "nextDecisionAt": 1800350761305.6833,
+  "lastDecisionId": "bugbounty",
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking"
+  ],
+  "log": [
+   {
+    "text": "✅ Ticket erledigt: Erledige 2 Aufgaben. +11.4 K Code, +40 Ideas",
+    "time": 1800350256000
+   },
+   {
+    "text": "🏃 Sprint gestartet: Handbetrieb (Keine Automatisierung).",
+    "time": 1800350246000
+   },
+   {
+    "text": "🔁 Hard Refactor #2: +12 XP.",
+    "time": 1800350246000
+   },
+   {
+    "text": "🎯 Sparziel: Tech Blog.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Serverless.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Remote Work.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: COBOL.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auftrag gestartet: Bug Bounty.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auftrag gestartet: DSGVO-Compliance.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Stack Overflow Zugang.",
+    "time": 1800350246000
+   },
+   {
+    "text": "🏁 Tagesziel erreicht (3 Tickets): Tages-Bonus ×1,5 für 30 min. Startet, sobald der laufende Boost endet.",
+    "time": 1800350216000
+   },
+   {
+    "text": "✅ Ticket erledigt: Sammle 2.15 K Ideas. +4.29 M Code",
+    "time": 1800350216000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "weeklySprint": {
+  "version": 13,
+  "resources": {
+   "scrap": 528.893012529278,
+   "energy": 131.9778832310929,
+   "alloy": 0,
+   "components": 0,
+   "data": 0,
+   "research": 0,
+   "influence": 0,
+   "relics": 0
+  },
+  "buildings": {
+   "intern": 3,
+   "junior_dev": 0,
+   "code_monkey": 0,
+   "mid_dev": 0,
+   "staff_engineer": 0,
+   "senior_dev": 0,
+   "tech_lead": 0,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 2,
+   "freemium_model": 0,
+   "viral_app": 0,
+   "subscription_trap": 0,
+   "hedge_fund": 0,
+   "b2b_licenses": 0,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 0,
+   "npm_install": 0,
+   "devops_engineer": 0,
+   "package_manager": 0,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 0,
+   "growth_hacker": 0,
+   "brainstorming_lab": 0,
+   "agile_workshop": 0,
+   "viral_campaign": 0,
+   "tech_blogger": 0,
+   "community_mgr": 0,
+   "keynote_speaker": 0,
+   "code_archeologist": 0,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 0,
+   "hr_department": 0,
+   "scrum_master": 0,
+   "vpn_gateway": 0,
+   "legal_team": 0
+  },
+  "techs": [],
+  "projects": [],
+  "artifacts": [],
+  "colonies": [],
+  "expeditions": [],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500",
+   "data_50k",
+   "prestige_1",
+   "round_seed",
+   "round_series_a",
+   "lab_10"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b",
+   "pm_research_50m",
+   "pm_first_prestige"
+  ],
+  "questIndex": 22,
+  "chronicle": 1e+30,
+  "chronicleUpgrades": {
+   "origin": 1,
+   "monument": 1,
+   "deep_time": 1,
+   "bureau": 1,
+   "logistics": 1,
+   "resonance": 1,
+   "funds": 1,
+   "epoch": 1,
+   "time_dilation": 1,
+   "infinite_synergy": 1,
+   "quantum_click": 1
+  },
+  "doctrine": null,
+  "operationsMode": "balanced",
+  "activeProtocol": null,
+  "activeProtocolEndsAt": 0,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 1086,
+   "total": {
+    "scrap": 42290266130.20825,
+    "energy": 1218582467.1342607,
+    "alloy": 52325439.83226462,
+    "components": 22258933.21850188,
+    "data": 3907042.101897448,
+    "research": 36546030.19165742,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "totalAtLastPrestige": {
+    "scrap": 42290265751.31525,
+    "energy": 1218582395.1563773,
+    "alloy": 52325439.83226462,
+    "components": 22258933.21850188,
+    "data": 3907042.101897448,
+    "research": 36546030.19165742,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 8,
+   "expeditionsDone": 1,
+   "prestigeCount": 3,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 22,
+   "decisionsMade": 1,
+   "fleetXP": 10,
+   "fleetLevel": 0,
+   "hiresTotal": 1260,
+   "techsLearned": 39,
+   "bugsFixed": 1,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 194,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 42284451432.93263,
+   "longAbsences": 0,
+   "labHours": 212.5,
+   "parMarks": [
+    2500000000
+   ],
+   "run30": {
+    "run": 1800350266000,
+    "at": 1800350286000,
+    "scrap": 378.89300537109375,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    },
+    {
+     "t": 1797239726000,
+     "xp": 181
+    },
+    {
+     "t": 1800350246000,
+     "xp": 193
+    },
+    {
+     "t": 1800350266000,
+     "xp": 194
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1800350266000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20837,
+   "tickets": [
+    {
+     "id": "t_research",
+     "target": 2152,
+     "base": 36539530.38933441,
+     "done": true
+    },
+    {
+     "id": "t_techs",
+     "target": 1,
+     "base": 27,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_hires",
+     "target": 15,
+     "base": 1128,
+     "done": true
+    },
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 19,
+     "done": true
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": 20837,
+   "ticketsDone": 6
+  },
+  "coffee": {
+   "beans": 3,
+   "nextBeanAt": 0,
+   "used": 0
+  },
+  "boost": {
+   "name": "Wartender Boost",
+   "effects": {
+    "scrapMult": 1.5
+   },
+   "endsAt": 1800350456000
+  },
+  "boostQueue": [
+   {
+    "name": "Tages-Bonus",
+    "effects": {
+     "allMult": 1.5
+    },
+    "duration": 1800000
+   }
+  ],
+  "challenge": "wk:2027-01-18",
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 2,
+   "reachedAt": [],
+   "seen": 0,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": null,
+   "levels": {},
+   "progress": {},
+   "sprintGoals": {},
+   "budget": {},
+   "seen": 0,
+   "last": null
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_refactor",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_lab",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_seed",
+     "at": 1800350126000,
+     "read": true,
+     "choice": 0
+    },
+    {
+     "id": "round_series_a",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "lab_3",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "hackathon_5",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_unlock",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_first",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": [
+    {
+     "requestId": "f3c27b8c608f4d95af75353d1f6d3030",
+     "projectId": 1,
+     "type": "code",
+     "cost": {
+      "scrap": 3472
+     },
+     "at": 1800350126000
+    }
+   ]
+  },
+  "weekly": {
+   "week": "2027-01-18",
+   "sprintBest": 0,
+   "attempts": 1,
+   "labSlots": 2
+  },
+  "devops": {
+   "target": {
+    "kind": "project",
+    "id": "tech_blog"
+   },
+   "reserves": {
+    "scrap": 15,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 1,
+   "profiles": [
+    {
+     "auto": {
+      "build": true,
+      "research": true,
+      "expeditions": true,
+      "projects": true
+     },
+     "reserves": {
+      "scrap": 15,
+      "energy": 0,
+      "alloy": 0,
+      "components": 0,
+      "data": 0,
+      "research": 0,
+      "influence": 0,
+      "relics": 0
+     },
+     "missionFocus": "power",
+     "operationsMode": "balanced",
+     "converterThrottle": 1
+    },
+    null
+   ]
+  },
+  "lab": {
+   "running": [
+    {
+     "id": "hackathon",
+     "startedAt": 1800350126000,
+     "endsAt": 1800404126000,
+     "hours": 15
+    },
+    {
+     "id": "patent_pool",
+     "startedAt": 1800350126000,
+     "endsAt": 1800414926000,
+     "hours": 18
+    }
+   ],
+   "done": [
+    "term_sheet",
+    "async_standups",
+    "hiring_pipeline",
+    "sales_playbook",
+    "onboarding_docs",
+    "remote_culture",
+    "ml_pipeline",
+    "career_ladder",
+    "release_planning",
+    "budget_policy",
+    "freelance_matching",
+    "config_as_code"
+   ],
+   "levels": {
+    "hackathon": 6,
+    "patent_pool": 6
+   },
+   "queued": [
+    {
+     "id": "hackathon",
+     "cost": {
+      "influence": 100,
+      "relics": 100
+     },
+     "queuedAt": 1800350126000
+    }
+   ]
+  },
+  "coding": {
+   "run": 1797239726000,
+   "tasks": {
+    "1": "notenschluessel",
+    "2": "initialen",
+    "3": "quersumme",
+    "4": "woerter_zaehlen",
+    "5": "collatz",
+    "6": "haeufigster",
+    "7": "pascal",
+    "8": "luhn",
+    "9": "teilsumme",
+    "10": "labyrinth"
+   },
+   "repeat": {},
+   "solved": [
+    1
+   ],
+   "solvedEver": {
+    "notenschluessel": 1797239726000
+   },
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 0,
+  "nextEventAt": 1800350710373.5186,
+  "lastEventAt": 0,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1800350430115.485,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1800350747300.9124,
+  "decision": null,
+  "nextDecisionAt": 1800350807585.6323,
+  "lastDecisionId": "bugbounty",
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking"
+  ],
+  "log": [
+   {
+    "text": "🏃 Sprint gestartet: Wochen-Sprint: Serverbrand (Konverter-Input ×2 · Ideas ×0,25).",
+    "time": 1800350266000
+   },
+   {
+    "text": "🔁 Hard Refactor #3: +1 XP.",
+    "time": 1800350266000
+   },
+   {
+    "text": "Sprint abgebrochen: Handbetrieb. Der Run läuft ohne Handicap weiter.",
+    "time": 1800350266000
+   },
+   {
+    "text": "✅ Ticket erledigt: Erledige 2 Aufgaben. +11.4 K Code, +40 Ideas",
+    "time": 1800350256000
+   },
+   {
+    "text": "🏃 Sprint gestartet: Handbetrieb (Keine Automatisierung).",
+    "time": 1800350246000
+   },
+   {
+    "text": "🔁 Hard Refactor #2: +12 XP.",
+    "time": 1800350246000
+   },
+   {
+    "text": "🎯 Sparziel: Tech Blog.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Serverless.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: Remote Work.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auto-Learn: COBOL.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auftrag gestartet: Bug Bounty.",
+    "time": 1800350246000
+   },
+   {
+    "text": "Auftrag gestartet: DSGVO-Compliance.",
+    "time": 1800350246000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "mandateSprint": {
+  "version": 13,
+  "resources": {
+   "scrap": 9390.100563617234,
+   "energy": 1815.331603958265,
+   "alloy": 0,
+   "components": 0,
+   "data": 0,
+   "research": 0,
+   "influence": 0,
+   "relics": 0
+  },
+  "buildings": {
+   "intern": 3,
+   "junior_dev": 0,
+   "code_monkey": 0,
+   "mid_dev": 0,
+   "staff_engineer": 0,
+   "senior_dev": 0,
+   "tech_lead": 0,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 2,
+   "freemium_model": 0,
+   "viral_app": 0,
+   "subscription_trap": 0,
+   "hedge_fund": 0,
+   "b2b_licenses": 0,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 0,
+   "npm_install": 0,
+   "devops_engineer": 0,
+   "package_manager": 0,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 0,
+   "growth_hacker": 0,
+   "brainstorming_lab": 0,
+   "agile_workshop": 0,
+   "viral_campaign": 0,
+   "tech_blogger": 0,
+   "community_mgr": 0,
+   "keynote_speaker": 0,
+   "code_archeologist": 0,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 0,
+   "hr_department": 0,
+   "scrum_master": 0,
+   "vpn_gateway": 0,
+   "legal_team": 0
+  },
+  "techs": [],
+  "projects": [],
+  "artifacts": [],
+  "colonies": [],
+  "expeditions": [],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500",
+   "data_50k",
+   "prestige_1",
+   "round_seed",
+   "round_series_a",
+   "lab_10",
+   "round_series_b",
+   "round_series_c",
+   "round_public",
+   "mandate_first"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b",
+   "pm_research_50m",
+   "pm_first_prestige"
+  ],
+  "questIndex": 22,
+  "chronicle": 1e+30,
+  "chronicleUpgrades": {
+   "origin": 1,
+   "monument": 1,
+   "deep_time": 1,
+   "bureau": 1,
+   "logistics": 1,
+   "resonance": 1,
+   "funds": 1,
+   "epoch": 1,
+   "time_dilation": 1,
+   "infinite_synergy": 1,
+   "quantum_click": 1
+  },
+  "doctrine": null,
+  "operationsMode": "balanced",
+  "activeProtocol": null,
+  "activeProtocolEndsAt": 0,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 1106,
+   "total": {
+    "scrap": 42290275370.308815,
+    "energy": 1218584222.4658647,
+    "alloy": 52325439.83226462,
+    "components": 22258933.21850188,
+    "data": 3907042.101897448,
+    "research": 36546030.19165742,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "totalAtLastPrestige": {
+    "scrap": 42290266130.20825,
+    "energy": 1218582467.1342607,
+    "alloy": 52325439.83226462,
+    "components": 22258933.21850188,
+    "data": 3907042.101897448,
+    "research": 36546030.19165742,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "max": {
+    "scrap": 1e+60,
+    "energy": 1e+60,
+    "alloy": 1e+60,
+    "components": 1e+60,
+    "data": 1e+60,
+    "research": 1e+60,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 8,
+   "expeditionsDone": 1,
+   "prestigeCount": 4,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 22,
+   "decisionsMade": 1,
+   "fleetXP": 10,
+   "fleetLevel": 0,
+   "hiresTotal": 1260,
+   "techsLearned": 39,
+   "bugsFixed": 1,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 194,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 42284451432.93263,
+   "longAbsences": 0,
+   "labHours": 212.5,
+   "parMarks": [
+    2500000000
+   ],
+   "run30": {
+    "run": 1800350286000,
+    "at": 1800350306000,
+    "scrap": 9240.100563049316,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    },
+    {
+     "t": 1797239726000,
+     "xp": 181
+    },
+    {
+     "t": 1800350246000,
+     "xp": 193
+    },
+    {
+     "t": 1800350266000,
+     "xp": 194
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1800350286000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20837,
+   "tickets": [
+    {
+     "id": "t_research",
+     "target": 2152,
+     "base": 36539530.38933441,
+     "done": true
+    },
+    {
+     "id": "t_techs",
+     "target": 1,
+     "base": 27,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_hires",
+     "target": 15,
+     "base": 1128,
+     "done": true
+    },
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 19,
+     "done": true
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": 20837,
+   "ticketsDone": 6
+  },
+  "coffee": {
+   "beans": 3,
+   "nextBeanAt": 0,
+   "used": 0
+  },
+  "boost": {
+   "name": "Wartender Boost",
+   "effects": {
+    "scrapMult": 1.5
+   },
+   "endsAt": 1800350456000
+  },
+  "boostQueue": [
+   {
+    "name": "Tages-Bonus",
+    "effects": {
+     "allMult": 1.5
+    },
+    "duration": 1800000
+   }
+  ],
+  "challenge": "ms_sovereign",
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 6,
+   "reachedAt": [],
+   "seen": 6,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": "sovereign_cloud",
+   "levels": {
+    "open_infrastructure": 1
+   },
+   "progress": {
+    "sovereign_cloud": {
+     "lab": true,
+     "release": true
+    }
+   },
+   "sprintGoals": {
+    "open_infrastructure": 0,
+    "sovereign_cloud": 12685335430
+   },
+   "budget": {
+    "sovereign_cloud": {
+     "influence": 6.899999999999999e+21,
+     "relics": 3.4499999999999995e+21
+    }
+   },
+   "seen": 0,
+   "last": "open_infrastructure"
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_refactor",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_lab",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_seed",
+     "at": 1800350126000,
+     "read": true,
+     "choice": 0
+    },
+    {
+     "id": "round_series_a",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "lab_3",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "hackathon_5",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_unlock",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_first",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_series_b",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_series_c",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_ipo",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "ipo",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "board_intro",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "mandate_first",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": [
+    {
+     "requestId": "f3c27b8c608f4d95af75353d1f6d3030",
+     "projectId": 1,
+     "type": "code",
+     "cost": {
+      "scrap": 3472
+     },
+     "at": 1800350126000
+    }
+   ]
+  },
+  "weekly": {
+   "week": "2027-01-18",
+   "sprintBest": 0,
+   "attempts": 1,
+   "labSlots": 3
+  },
+  "devops": {
+   "target": {
+    "kind": "project",
+    "id": "tech_blog"
+   },
+   "reserves": {
+    "scrap": 15,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 1,
+   "profiles": [
+    {
+     "auto": {
+      "build": true,
+      "research": true,
+      "expeditions": true,
+      "projects": true
+     },
+     "reserves": {
+      "scrap": 15,
+      "energy": 0,
+      "alloy": 0,
+      "components": 0,
+      "data": 0,
+      "research": 0,
+      "influence": 0,
+      "relics": 0
+     },
+     "missionFocus": "power",
+     "operationsMode": "balanced",
+     "converterThrottle": 1
+    },
+    null
+   ]
+  },
+  "lab": {
+   "running": [
+    {
+     "id": "hackathon",
+     "startedAt": 1800350126000,
+     "endsAt": 1800404126000,
+     "hours": 15
+    },
+    {
+     "id": "patent_pool",
+     "startedAt": 1800350126000,
+     "endsAt": 1800414926000,
+     "hours": 18
+    }
+   ],
+   "done": [
+    "term_sheet",
+    "async_standups",
+    "hiring_pipeline",
+    "sales_playbook",
+    "onboarding_docs",
+    "remote_culture",
+    "ml_pipeline",
+    "career_ladder",
+    "release_planning",
+    "budget_policy",
+    "freelance_matching",
+    "config_as_code"
+   ],
+   "levels": {
+    "hackathon": 6,
+    "patent_pool": 6
+   },
+   "queued": [
+    {
+     "id": "hackathon",
+     "cost": {
+      "influence": 100,
+      "relics": 100
+     },
+     "queuedAt": 1800350126000
+    }
+   ]
+  },
+  "coding": {
+   "run": 1797239726000,
+   "tasks": {
+    "1": "notenschluessel",
+    "2": "initialen",
+    "3": "quersumme",
+    "4": "woerter_zaehlen",
+    "5": "collatz",
+    "6": "haeufigster",
+    "7": "pascal",
+    "8": "luhn",
+    "9": "teilsumme",
+    "10": "labyrinth"
+   },
+   "repeat": {},
+   "solved": [
+    1
+   ],
+   "solvedEver": {
+    "notenschluessel": 1797239726000
+   },
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 0,
+  "nextEventAt": 1800350531208.4458,
+  "lastEventAt": 0,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1800350448219.6323,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1800350745999.6707,
+  "decision": null,
+  "nextDecisionAt": 1800350848289.2612,
+  "lastDecisionId": "bugbounty",
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking",
+   "community_mesh"
+  ],
+  "log": [
+   {
+    "text": "🏃 Sprint gestartet: Datensouveränität (Keine Automatisierung · Konverter-Input ×2).",
+    "time": 1800350286000
+   },
+   {
+    "text": "🔁 Hard Refactor #4: +0 XP.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Souveräne Cloud: Release erledigt.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Souveräne Cloud: Labor erledigt.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Vorstandsmandat übernommen: Souveräne Cloud.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Vorstandsmandat erfüllt: Öffentliche Infrastruktur – Core Value „Community First“ · Chip „Community-Mesh“ · Endlos-Projekt „Community-Programm“.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Öffentliche Infrastruktur: Release erledigt.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Öffentliche Infrastruktur: Vorstands-Sprint erledigt.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Öffentliche Infrastruktur: Labor erledigt.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏛️ Vorstandsmandat übernommen: Öffentliche Infrastruktur.",
+    "time": 1800350286000
+   },
+   {
+    "text": "Sprint abgebrochen: Wochen-Sprint: Serverbrand. Der Run läuft ohne Handicap weiter.",
+    "time": 1800350286000
+   },
+   {
+    "text": "🏃 Sprint gestartet: Wochen-Sprint: Serverbrand (Konverter-Input ×2 · Ideas ×0,25).",
+    "time": 1800350266000
+   }
+  ],
+  "selectedTab": "overview"
+ },
+ "lateGame": {
+  "version": 13,
+  "resources": {
+   "scrap": 1e+300,
+   "energy": 1e+300,
+   "alloy": 1e+300,
+   "components": 1e+300,
+   "data": 1e+300,
+   "research": 1e+300,
+   "influence": 1e+300,
+   "relics": 1e+300
+  },
+  "buildings": {
+   "intern": 13,
+   "junior_dev": 10,
+   "code_monkey": 6,
+   "mid_dev": 6,
+   "staff_engineer": 1,
+   "senior_dev": 0,
+   "tech_lead": 0,
+   "principal_eng": 0,
+   "ai_copilot": 0,
+   "ten_x_dev": 0,
+   "platform_engineer": 0,
+   "google_ads": 10,
+   "freemium_model": 9,
+   "viral_app": 5,
+   "subscription_trap": 2,
+   "hedge_fund": 0,
+   "b2b_licenses": 0,
+   "data_mining": 0,
+   "crypto_scam": 0,
+   "gov_contracts": 0,
+   "tech_monopoly": 0,
+   "marketplace": 0,
+   "qa_tester": 7,
+   "npm_install": 6,
+   "devops_engineer": 1,
+   "package_manager": 1,
+   "auto_testing": 0,
+   "microservices_conv": 0,
+   "chaos_monkey": 0,
+   "seo_expert": 9,
+   "growth_hacker": 1,
+   "brainstorming_lab": 1,
+   "agile_workshop": 0,
+   "viral_campaign": 0,
+   "tech_blogger": 3,
+   "community_mgr": 0,
+   "keynote_speaker": 0,
+   "code_archeologist": 0,
+   "stackoverflow_api": 0,
+   "hype_machine": 0,
+   "legacy_datacenter": 0,
+   "freelance_portal": 1,
+   "hr_department": 1,
+   "scrum_master": 0,
+   "vpn_gateway": 0,
+   "legal_team": 0
+  },
+  "techs": [
+   "frontend_basics",
+   "javascript_core",
+   "backend_node",
+   "typescript_static",
+   "react_framework",
+   "docker_containers",
+   "agile_scrum",
+   "performance_profiling",
+   "seo_optimization",
+   "freelance_platform",
+   "cicd_pipelines",
+   "auto_expeditions_tech"
+  ],
+  "projects": [],
+  "artifacts": [],
+  "colonies": [],
+  "expeditions": [],
+  "achievements": [
+   "milestone_1",
+   "build_50",
+   "tech_5",
+   "tech_15",
+   "project_1",
+   "project_5",
+   "scrap_100k",
+   "research_25k",
+   "build_200",
+   "energy_100k",
+   "build_500",
+   "colony_1",
+   "doctrine",
+   "scrap_1b",
+   "alloy_50k",
+   "influence_10k",
+   "quests_10",
+   "influence_100k",
+   "relics_500",
+   "data_50k",
+   "prestige_1",
+   "round_seed",
+   "round_series_a",
+   "lab_10",
+   "round_series_b",
+   "round_series_c",
+   "round_public",
+   "mandate_first"
+  ],
+  "prestigeMilestones": [
+   "pm_scrap_100m",
+   "pm_scrap_1b",
+   "pm_research_50m",
+   "pm_first_prestige"
+  ],
+  "questIndex": 22,
+  "chronicle": 1e+30,
+  "chronicleUpgrades": {
+   "origin": 1,
+   "monument": 1,
+   "deep_time": 1,
+   "bureau": 1,
+   "logistics": 1,
+   "resonance": 1,
+   "funds": 1,
+   "epoch": 1,
+   "time_dilation": 1,
+   "infinite_synergy": 1,
+   "quantum_click": 1
+  },
+  "doctrine": null,
+  "operationsMode": "balanced",
+  "activeProtocol": null,
+  "activeProtocolEndsAt": 0,
+  "protocolCooldowns": {
+   "resource_surge": 1797239616000
+  },
+  "converterThrottle": 1,
+  "buyAmount": 1,
+  "auto": {
+   "build": true,
+   "research": true,
+   "expeditions": true,
+   "projects": true
+  },
+  "stats": {
+   "lifetime": 1886,
+   "total": {
+    "scrap": 42299258621.11138,
+    "energy": 1219406834.3403883,
+    "alloy": 52462356.82714154,
+    "components": 22272357.16092237,
+    "data": 3945432.479167981,
+    "research": 36689345.45737593,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "totalAtLastPrestige": {
+    "scrap": 42291586180.04671,
+    "energy": 1218844037.7752697,
+    "alloy": 52374788.86844985,
+    "components": 22258933.21850188,
+    "data": 3930343.817073829,
+    "research": 36631469.81397081,
+    "influence": 18466916.530568667,
+    "relics": 50077.96124533996
+   },
+   "max": {
+    "scrap": 1e+300,
+    "energy": 1e+300,
+    "alloy": 1e+300,
+    "components": 1e+300,
+    "data": 1e+300,
+    "research": 1e+300,
+    "influence": 1e+60,
+    "relics": 1e+60
+   },
+   "projectsBuilt": 9,
+   "expeditionsDone": 1,
+   "prestigeCount": 9,
+   "manualClicks": 25,
+   "protocolsUsed": 1,
+   "questsDone": 22,
+   "decisionsMade": 1,
+   "fleetXP": 10,
+   "fleetLevel": 0,
+   "hiresTotal": 1550,
+   "techsLearned": 91,
+   "bugsFixed": 1,
+   "stockTrades": 4,
+   "sprintsDone": 0,
+   "xpEarned": 209,
+   "releasedEver": [
+    "todo_app",
+    "tech_blog",
+    "b2b_saas",
+    "freelance_portal",
+    "social_network",
+    "crypto_exchange",
+    "metaverse_project"
+   ],
+   "bestRunScrap": 42284451432.93263,
+   "longAbsences": 0,
+   "labHours": 212.5,
+   "parMarks": [
+    2500000000
+   ],
+   "run30": {
+    "run": 1800350906000,
+    "at": 1800351086000,
+    "scrap": 7672441.064674377,
+    "done": false
+   },
+   "xpLog": [
+    {
+     "t": 1797238830000,
+     "xp": 0
+    },
+    {
+     "t": 1797239726000,
+     "xp": 181
+    },
+    {
+     "t": 1800350246000,
+     "xp": 193
+    },
+    {
+     "t": 1800350266000,
+     "xp": 194
+    },
+    {
+     "t": 1800350426000,
+     "xp": 197
+    },
+    {
+     "t": 1800350546000,
+     "xp": 200
+    },
+    {
+     "t": 1800350666000,
+     "xp": 203
+    },
+    {
+     "t": 1800350786000,
+     "xp": 206
+    },
+    {
+     "t": 1800350906000,
+     "xp": 209
+    }
+   ],
+   "treeDone": 1,
+   "treeDoneRun": 1797238800000,
+   "runStartedAt": 1800350906000,
+   "lastSave": 1797238800000,
+   "firstSeen": 1797238800000
+  },
+  "daily": {
+   "lastClaimDay": 20801,
+   "streak": 1,
+   "bestStreak": 1,
+   "claimsTotal": 1,
+   "ticketsDay": 20837,
+   "tickets": [
+    {
+     "id": "t_research",
+     "target": 2152,
+     "base": 36539530.38933441,
+     "done": true
+    },
+    {
+     "id": "t_techs",
+     "target": 1,
+     "base": 27,
+     "done": true
+    },
+    {
+     "id": "t_clicks",
+     "target": 100,
+     "base": 25,
+     "done": false
+    },
+    {
+     "id": "t_hires",
+     "target": 15,
+     "base": 1128,
+     "done": true
+    },
+    {
+     "id": "t_quests",
+     "target": 2,
+     "base": 19,
+     "done": true
+    }
+   ],
+   "rerolls": 0,
+   "allDoneDay": 20837,
+   "ticketsDone": 6
+  },
+  "coffee": {
+   "beans": 3,
+   "nextBeanAt": 0,
+   "used": 0
+  },
+  "boost": {
+   "name": "Tages-Bonus",
+   "effects": {
+    "allMult": 1.5
+   },
+   "endsAt": 1800352286000
+  },
+  "boostQueue": [],
+  "challenge": null,
+  "challengesDone": [],
+  "roadmap": {
+   "chapter": 6,
+   "reachedAt": [],
+   "seen": 6,
+   "startXp": 0,
+   "previews": []
+  },
+  "mandates": {
+   "active": "sovereign_cloud",
+   "levels": {
+    "open_infrastructure": 1
+   },
+   "progress": {
+    "sovereign_cloud": {
+     "lab": true,
+     "release": true
+    }
+   },
+   "sprintGoals": {
+    "open_infrastructure": 0,
+    "sovereign_cloud": 12685335430
+   },
+   "budget": {
+    "sovereign_cloud": {
+     "influence": 6.899999999999999e+21,
+     "relics": 3.4499999999999995e+21
+    }
+   },
+   "seen": 0,
+   "last": "open_infrastructure"
+  },
+  "mail": {
+   "initialized": true,
+   "inbox": [
+    {
+     "id": "welcome",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "team_10",
+     "at": 1797238830000,
+     "read": true,
+     "choice": null
+    },
+    {
+     "id": "first_tech",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_release",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "tree_done",
+     "at": 1797239401000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "daily_loop",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_colony",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_trade",
+     "at": 1797239411000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_refactor",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "first_lab",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_seed",
+     "at": 1800350126000,
+     "read": true,
+     "choice": 0
+    },
+    {
+     "id": "round_series_a",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "lab_3",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "hackathon_5",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_unlock",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "coding_first",
+     "at": 1800350126000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_series_b",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_series_c",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "round_ipo",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "ipo",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "board_intro",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    },
+    {
+     "id": "mandate_first",
+     "at": 1800350296000,
+     "read": false,
+     "choice": null
+    }
+   ]
+  },
+  "community": {
+   "contributor": false,
+   "projectsDone": 0,
+   "packagesTotal": 0,
+   "badges": 0,
+   "claimed": [],
+   "pending": [
+    {
+     "requestId": "f3c27b8c608f4d95af75353d1f6d3030",
+     "projectId": 1,
+     "type": "code",
+     "cost": {
+      "scrap": 3472
+     },
+     "at": 1800350126000
+    }
+   ]
+  },
+  "weekly": {
+   "week": "2027-01-18",
+   "sprintBest": 0,
+   "attempts": 1,
+   "labSlots": 3
+  },
+  "devops": {
+   "target": null,
+   "reserves": {
+    "scrap": 15,
+    "energy": 0,
+    "alloy": 0,
+    "components": 0,
+    "data": 0,
+    "research": 0,
+    "influence": 0,
+    "relics": 0
+   },
+   "missionFocus": "power",
+   "profile": 1,
+   "profiles": [
+    {
+     "auto": {
+      "build": true,
+      "research": true,
+      "expeditions": true,
+      "projects": true
+     },
+     "reserves": {
+      "scrap": 15,
+      "energy": 0,
+      "alloy": 0,
+      "components": 0,
+      "data": 0,
+      "research": 0,
+      "influence": 0,
+      "relics": 0
+     },
+     "missionFocus": "power",
+     "operationsMode": "balanced",
+     "converterThrottle": 1
+    },
+    null
+   ]
+  },
+  "lab": {
+   "running": [
+    {
+     "id": "hackathon",
+     "startedAt": 1800350126000,
+     "endsAt": 1800404126000,
+     "hours": 15
+    },
+    {
+     "id": "patent_pool",
+     "startedAt": 1800350126000,
+     "endsAt": 1800414926000,
+     "hours": 18
+    }
+   ],
+   "done": [
+    "term_sheet",
+    "async_standups",
+    "hiring_pipeline",
+    "sales_playbook",
+    "onboarding_docs",
+    "remote_culture",
+    "ml_pipeline",
+    "career_ladder",
+    "release_planning",
+    "budget_policy",
+    "freelance_matching",
+    "config_as_code"
+   ],
+   "levels": {
+    "hackathon": 6,
+    "patent_pool": 6
+   },
+   "queued": [
+    {
+     "id": "hackathon",
+     "cost": {
+      "influence": 100,
+      "relics": 100
+     },
+     "queuedAt": 1800350126000
+    }
+   ]
+  },
+  "coding": {
+   "run": 1797239726000,
+   "tasks": {
+    "1": "notenschluessel",
+    "2": "initialen",
+    "3": "quersumme",
+    "4": "woerter_zaehlen",
+    "5": "collatz",
+    "6": "haeufigster",
+    "7": "pascal",
+    "8": "luhn",
+    "9": "teilsumme",
+    "10": "labyrinth"
+   },
+   "repeat": {},
+   "solved": [
+    1
+   ],
+   "solvedEver": {
+    "notenschluessel": 1797239726000
+   },
+   "seenRun": 0
+  },
+  "event": null,
+  "eventEnds": 0,
+  "nextEventAt": 1800351253979.8608,
+  "lastEventAt": 0,
+  "asteroidActive": false,
+  "nextAsteroidAt": 1800351033679.1313,
+  "cyberEvent": null,
+  "nextCyberEventAt": 1800351257461.2178,
+  "decision": null,
+  "nextDecisionAt": 1800351481559.0757,
+  "lastDecisionId": "bugbounty",
+  "stocks": {
+   "stk_scrap": 1200,
+   "stk_energy": 1234,
+   "stk_alloy": 1234
+  },
+  "mainframeSlots": 3,
+  "equippedChips": [
+   "multi_threading"
+  ],
+  "ownedChips": [
+   "multi_threading",
+   "overclocking",
+   "community_mesh"
+  ],
+  "log": [
+   {
+    "text": "Auto-Learn: Auto-Freelance.",
+    "time": 1800351086000
+   },
+   {
+    "text": "Auto-Learn: CI/CD Pipelines.",
+    "time": 1800351086000
+   },
+   {
+    "text": "Auto-Learn: Upwork Account.",
+    "time": 1800351086000
+   },
+   {
+    "text": "Auto-Learn: SEO Basics.",
+    "time": 1800351086000
+   },
+   {
+    "text": "Auto-Learn: Performance Profiling.",
+    "time": 1800351026000
+   },
+   {
+    "text": "Auto-Learn: Agile Methoden.",
+    "time": 1800351026000
+   },
+   {
+    "text": "Auto-Learn: Docker.",
+    "time": 1800351026000
+   },
+   {
+    "text": "Auto-Learn: React.",
+    "time": 1800351026000
+   },
+   {
+    "text": "Auto-Learn: TypeScript.",
+    "time": 1800350966000
+   },
+   {
+    "text": "Auto-Learn: Node.js.",
+    "time": 1800350966000
+   },
+   {
+    "text": "Auto-Learn: JavaScript.",
+    "time": 1800350966000
+   },
+   {
+    "text": "Auto-Learn: HTML & CSS.",
+    "time": 1800350966000
+   }
+  ],
+  "selectedTab": "overview"
+ }
+}

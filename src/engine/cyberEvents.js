@@ -107,6 +107,11 @@ export const CYBER_EVENTS = [
   }
 ];
 
+// Definition zu einer gespeicherten Cyber-Event-ID (Anzeige nur aus Spielcode, nicht aus dem Spielstand)
+export function cyberEventDef(id) {
+  return CYBER_EVENTS.find(e => e.id === id) || null;
+}
+
 export function spawnCyberEvent() {
   if (state.cyberEvent) return;
   if (state.decision) return; // Entscheidung läuft – nicht überlagern

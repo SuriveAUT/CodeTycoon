@@ -4,20 +4,22 @@
   "description": "Astraforge: Das stille Archiv – Idle-Management-Spiel",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"vite --port 5173\" \"cd backend && node server.js\"",
+    "dev": "concurrently \"vite --port 5173\" \"cd backend && node dev.js\"",
     "build": "vite build",
     "preview": "vite preview",
-    "sim": "node scripts/sim.mjs"
+    "sim": "node scripts/sim.mjs",
+    "test": "node --test \"test/*.test.mjs\" && cd backend && npm test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "solid-js": "^1.9.12",
-    "vite": "^8.0.3",
+    "solid-js": "^1.9.21",
+    "vite": "^8.4.4",
     "vite-plugin-solid": "^2.11.11"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "parse5": "^7.3.0"
   }
 }

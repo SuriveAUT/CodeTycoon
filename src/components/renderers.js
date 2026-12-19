@@ -2,8 +2,10 @@
 import {
   state, canAfford, buildingCount, calcNextBuildingCost, calcBuildingCost, maxAffordable, isBuildingUnlocked, unlockReason,
   isTechUnlocked, hasTech, hasProject, hasArtifact, totalBuildings, techCount, projectCount, artifactCount, colonyCount,
-  isProjectRequirementMet, isProjectUnlocked, projectRequirementLabel, getTech, getBuilding, BUY_AMOUNTS, techChapter
+  isProjectRequirementMet, isProjectUnlocked, projectRequirementLabel, getTech, getBuilding, BUY_AMOUNTS, techChapter,
+  ACTIVE_SLOT, canUploadToCloud, isCloudReady
 } from '../store/gameState.js';
+import { listLocalSaves, canAdoptEntry, slotKey, GUEST_SLOT } from '../lib/saveSlots.js';
 import { currentBonuses as bonuses, currentRates as rates, buildingOutputPerSecond, buildingInputPerSecond, clickValue, colonyBaseBonus, MODIFIER_CAP, STARVED_UTILIZATION } from '../store/bonuses.js';
 import {
   nextResearchCost, nextProjectCost, chronicleCost, colonyFoundCost, canFoundColony, colonyUpgradeCost, COLONY_MAX_LEVEL,
@@ -48,11 +50,12 @@ import {
   ACHIEVEMENTS, CHRONICLE_UPGRADES, PRESTIGE_MILESTONES
 } from '../data/misc.js';
 import { CHIPS, getChip } from '../data/chips.js';
-import { STOCKS, BROKER_FEE, getStockPrice, rawStockPrice, getOwnedShares, portfolioValue, totalDividendBonus, dividendBonus, sharesToCap, timeUntilNextPriceUpdate, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS } from '../engine/stocks.js';
+import { STOCKS, BROKER_FEE, getStockPrice, rawStockPrice, getOwnedShares, portfolioValue, totalDividendBonus, dividendBonus, sharesToCap, timeUntilNextPriceUpdate, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, MAX_SHARES_PER_TRADE } from '../engine/stocks.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
 import { fmt, fmtSec, fmtRate, clamp } from '../lib/format.js';
 import { getIcon, resIcon, CATEGORY_ICONS } from '../lib/icons.js';
-import { escapeHtml } from '../lib/sanitize.js';
+import { escapeHtml, safeInt, safeNum } from '../lib/sanitize.js';
+import { cyberEventDef } from '../engine/cyberEvents.js';
 
 export const TABS = [
   { id: 'overview', label: 'Büro', icon: 'home', key: 'O', blurb: 'Klicken, Aufgaben, Überblick.' },
@@ -1261,7 +1264,7 @@ function renderMissions(b) {
   return `
     <section class="panel">
       <div class="panel-head"><div><div class="eyebrow">Freelance</div><h3>${getIcon('briefcase')} Aufträge</h3><div class="sub">Laufen im Hintergrund. Belohnung skaliert mit deiner Produktion.</div></div>
-        <div class="row">${b.availableExpeditionSlots > 0 && MISSIONS.some(m => b.availableExpeditionPower >= missionPowerReq(m)) ? `<button class="btn sm primary" data-action="fill-missions" ${tt('Beste Aufträge starten', 'Füllt alle freien Slots mit den stärksten Aufträgen, die deine Power erlaubt.')}>Beste Aufträge starten</button>` : ''}<span class="badge" ${tt('Slots', 'Gleichzeitig laufende Aufträge. Mehr durch Freelance Portal, Funde, Releases.')}>Slots ${b.availableExpeditionSlots}/${b.expeditionSlots}</span><span class="badge" ${tt('Power', 'Team-Seniorität. Jeder Auftrag bindet Power, bis er fertig ist.')}>Power ${fmt(b.availableExpeditionPower)}/${fmt(b.totalExpeditionPower)}</span><span class="badge" ${tt('Agentur-Level', 'Steigt mit abgeschlossenen Aufträgen. Aufträge werden schneller und lohnender.')}>Lvl ${state.stats.fleetLevel || 0}</span></div>
+        <div class="row">${b.availableExpeditionSlots > 0 && MISSIONS.some(m => b.availableExpeditionPower >= missionPowerReq(m)) ? `<button class="btn sm primary" data-action="fill-missions" ${tt('Beste Aufträge starten', 'Füllt alle freien Slots mit den stärksten Aufträgen, die deine Power erlaubt.')}>Beste Aufträge starten</button>` : ''}<span class="badge" ${tt('Slots', 'Gleichzeitig laufende Aufträge. Mehr durch Freelance Portal, Funde, Releases.')}>Slots ${b.availableExpeditionSlots}/${b.expeditionSlots}</span><span class="badge" ${tt('Power', 'Team-Seniorität. Jeder Auftrag bindet Power, bis er fertig ist.')}>Power ${fmt(b.availableExpeditionPower)}/${fmt(b.totalExpeditionPower)}</span><span class="badge" ${tt('Agentur-Level', 'Steigt mit abgeschlossenen Aufträgen. Aufträge werden schneller und lohnender.')}>Lvl ${safeInt(state.stats.fleetLevel)}</span></div>
       </div>
       <div class="stack" style="margin-bottom:12px">${activeHtml}</div>
       <div class="rows">${rows}</div>
@@ -1275,14 +1278,17 @@ function renderColonies(b) {
   const cards = state.colonies.map(colony => {
     const world = WORLDS.find(w => w.id === colony.world) || WORLDS[0];
     const upgradeCost = colonyUpgradeCost(colony);
-    const maxed = colony.level >= COLONY_MAX_LEVEL;
+    // Werte aus dem Spielstand: Zahlen erzwingen, IDs escapen (Fix-Welle 2, Fund 4)
+    const level = safeInt(colony.level);
+    const colonyId = escapeHtml(colony.id);
+    const maxed = level >= COLONY_MAX_LEVEL;
     const canUpgrade = !maxed && canAfford(upgradeCost);
     return `<article class="item colony">
-      <div class="colony-head"><div class="row"><span class="colony-icon">${world.icon}</span><div><strong>${escapeHtml(colony.name)}</strong><div class="muted small">${escapeHtml(world.desc)}</div></div></div><span class="badge accent">Lvl ${colony.level}${maxed ? ' (Max)' : ''}</span></div>
+      <div class="colony-head"><div class="row"><span class="colony-icon">${world.icon}</span><div><strong>${escapeHtml(colony.name)}</strong><div class="muted small">${escapeHtml(world.desc)}</div></div></div><span class="badge accent">Lvl ${level}${maxed ? ' (Max)' : ''}</span></div>
       <div class="stat-list">${statRow('Zufriedenheit', `${fmt(colony.stability)}%`)}${statRow('Standort-Bonus', `+${fmt(100 * colonyBaseBonus(colony))}% Gesamt`)}</div>
-      <div><div class="muted small" style="margin-bottom:4px">Fokus</div><div class="focus-grid">${FOCI.map(f => `<button class="btn ${colony.focus === f.id ? 'primary' : ''}" data-action="set-focus" data-id="${colony.id}" data-focus="${f.id}" ${tt(f.name, f.desc + ' Wechsel kostet 2% Zufriedenheit.')}>${escapeHtml(f.name)}</button>`).join('')}</div></div>
+      <div><div class="muted small" style="margin-bottom:4px">Fokus</div><div class="focus-grid">${FOCI.map(f => `<button class="btn ${colony.focus === f.id ? 'primary' : ''}" data-action="set-focus" data-id="${colonyId}" data-focus="${f.id}" ${tt(f.name, f.desc + ' Wechsel kostet 2% Zufriedenheit.')}>${escapeHtml(f.name)}</button>`).join('')}</div></div>
       ${maxed ? '' : costChips(upgradeCost)}
-      <div class="item-foot">${maxed ? '<span class="muted small">Ausgebaut.</span>' : `<button class="btn sm ${canUpgrade ? 'affordable' : ''}" data-action="upgrade-colony" data-id="${colony.id}" ${canUpgrade ? '' : 'disabled'}>Renovieren → Lvl ${colony.level + 1}</button>`}</div>
+      <div class="item-foot">${maxed ? '<span class="muted small">Ausgebaut.</span>' : `<button class="btn sm ${canUpgrade ? 'affordable' : ''}" data-action="upgrade-colony" data-id="${colonyId}" ${canUpgrade ? '' : 'disabled'}>Renovieren → Lvl ${level + 1}</button>`}</div>
     </article>`;
   }).join('');
 
@@ -1348,13 +1354,15 @@ function renderStockCard(stock) {
     points = history.map((v, i) => `${((i / (history.length - 1)) * 100).toFixed(1)},${(30 - ((v - min) / range) * 26).toFixed(1)}`).join(' ');
   }
   const color = trend === 'up' ? 'var(--good)' : trend === 'down' ? 'var(--bad)' : 'var(--muted)';
-  const maxBuy = price > 0 ? Math.floor(cash / price) : 0;
+  // Max/Alle im Server-Limit je Trade (Fund 9), sonst zählt der Server den Trade nicht
+  const maxBuy = price > 0 ? Math.min(MAX_SHARES_PER_TRADE, Math.floor(cash / price)) : 0;
+  const sellAll = Math.min(MAX_SHARES_PER_TRADE, owned);
   const sellPrice = price * (1 - BROKER_FEE);
   const mktBtn = (kind, shares, label, sub, enabled) => `<button class="mkt-btn ${kind}" data-action="${kind}-stock" data-id="${stock.id}" data-shares="${shares}" ${enabled ? '' : 'disabled'}>${label}<small>${sub}</small></button>`;
   const buy = [1, 10, 100].map(n => mktBtn('buy', n, `+${n}`, fmt(n * price), cash >= n * price)).join('')
     + mktBtn('buy', maxBuy, 'Max', fmt(maxBuy), maxBuy > 0);
   const sell = [1, 10, 100].map(n => mktBtn('sell', n, `−${n}`, fmt(n * sellPrice), owned >= n)).join('')
-    + mktBtn('sell', owned, 'Alle', fmt(owned * sellPrice), owned > 0);
+    + mktBtn('sell', sellAll, sellAll < owned ? 'Max' : 'Alle', fmt(sellAll * sellPrice), sellAll > 0);
   const pct = prevRaw ? ((raw / prevRaw - 1) * 100).toFixed(1) : '0.0';
   const dividend = dividendBonus(stock.id);
   const toCap = sharesToCap(stock.id);
@@ -1367,6 +1375,24 @@ function renderStockCard(stock) {
     <div class="mkt-btns">${buy}</div>
     <div class="mkt-btns">${sell}</div>
   </article>`;
+}
+
+// Letzter Handel (Fix-Welle 3, Fund 7): lokal gebucht ist nicht gleich Kurseinfluss bestätigt
+const TRADE_STATUS_TEXT = {
+  local: ['muted', 'Nur lokal gebucht – als Gast beeinflusst dein Handel den gemeinsamen Kurs nicht.'],
+  pending: ['muted', 'Lokal gebucht · Kurseinfluss wird an den Server gemeldet …'],
+  confirmed: ['good', 'Lokal gebucht · Kurseinfluss vom Server bestätigt.'],
+  rejected: ['bad', 'Lokal gebucht · Kurseinfluss vom Server abgelehnt – der gemeinsame Kurs bleibt unverändert.'],
+  unknown: ['warn', 'Lokal gebucht · Bestätigung unbekannt – keine Antwort vom Server, ob der Kurseinfluss verbucht wurde.'],
+};
+function renderTradeStatus() {
+  const t = state.stockMarket?.lastTrade;
+  if (!t || !TRADE_STATUS_TEXT[t.status]) return '';
+  const [cls, text] = TRADE_STATUS_TEXT[t.status];
+  const stock = STOCKS.find(st => st.id === t.stockId);
+  const what = `${fmt(safeNum(t.shares))} × ${escapeHtml(stock?.name || '')} ${t.direction === 'sell' ? 'verkauft' : 'gekauft'}`;
+  const reason = (t.status === 'rejected' || t.status === 'unknown') && t.error ? ` <span class="muted">(${escapeHtml(t.error)})</span>` : '';
+  return `<section class="panel tight" data-trade-status="${escapeHtml(t.status)}"><p class="small"><strong>Letzter Handel:</strong> ${what}. <span class="${cls}">${escapeHtml(text)}</span>${reason}</p></section>`;
 }
 
 function renderMarket() {
@@ -1382,6 +1408,7 @@ function renderMarket() {
       ${kpi('Kurs-Update', nextUpdate === null ? 'Verbinde…' : fmtSec(nextUpdate / 1000), '<span class="live">LIVE</span> serverbasiert, alle Spieler')}
       ${kpi('Dividenden', Object.keys(dividends).length ? Object.entries(dividends).map(([res, v]) => `<span class="res-${res}">+${Math.round(v * 100)}%</span>`).join(' · ') : '–', 'Produktionsbonus aus Aktien')}
     </div></section>
+    ${renderTradeStatus()}
     <section class="panel"><div class="panel-head"><div><div class="eyebrow">Ressourcen-Börse</div><h3>${getIcon('market')} Aktien</h3><div class="sub">Kaufe mit Revenue. Jede Aktie erhöht die Produktion ihrer Ressource um ${(DIVIDEND_PER_SHARE * 100).toFixed(2)}% (max. +${Math.round(MAX_DIVIDEND_BONUS * 100)}%). Kurse schwanken täglich und steigen, wenn viele Spieler kaufen; sie skalieren mit deiner höchsten Tech-Stufe. Das Depot gilt für den laufenden Run.</div></div></div>
       <div class="grid-auto">${STOCKS.map(renderStockCard).join('')}</div>
     </section>`;
@@ -1464,7 +1491,7 @@ function renderPrestige() {
         <div class="eyebrow">Hard Refactor</div>
         <div class="row-between" style="align-items:flex-end">
           <div><div class="xp-big">+${fmt(gain)} <small>XP bei Refactor</small></div><div class="muted small" style="margin-top:6px">Run: ${fmt(runScrap())} Code · XP = ${PRESTIGE_XP_BASE} · ∛(Code / 10 Mio.) · Struktur-Bonus ×${fmt(prestigeStructBonus())} · ${fmt(bonuses().prestigeGainMult)}× Multiplikator${codingXpFactor() > 1 ? ` · Coding-Bonus ×${fmt(codingXpFactor())}` : ''}</div></div>
-          <div class="kpi"><div class="kpi-label">XP-Guthaben</div><div class="kpi-value">${fmt(state.chronicle)}</div><div class="kpi-sub">${state.stats.prestigeCount} Refactors · ${fmt(state.stats.xpEarned || 0)} verdient</div></div>
+          <div class="kpi"><div class="kpi-label">XP-Guthaben</div><div class="kpi-value">${fmt(state.chronicle)}</div><div class="kpi-sub">${safeInt(state.stats.prestigeCount)} Refactors · ${fmt(state.stats.xpEarned || 0)} verdient</div></div>
         </div>
         <div style="margin:12px 0 6px">${progress(frac, 1)}<div class="muted small" style="margin-top:4px">Nächster XP-Punkt in ${fmt(nextIn)} Code</div></div>
         <button class="btn ${canReset ? 'primary' : ''} block" data-action="prestige" ${canReset ? '' : 'disabled'} ${tt('Hard Refactor', canReset ? 'Setzt den Run zurück und gibt XP.' : `Mindestens ${fmt(minGain)} XP nötig, aktuell ${fmt(gain)}.`)}>${getIcon('prestige')} Hard Refactor${canReset ? ` (+${fmt(gain)} XP)` : ` (ab ${fmt(minGain)} XP)`}</button>
@@ -1583,6 +1610,41 @@ function renderLeaderboard() {
   return `<div class="stack" style="gap:4px">${lb.slice(0, 50).map((e, i) => `<div class="lb-row"><span class="rank">#${i + 1}</span><strong class="truncate">${escapeHtml(e.username || '?')}${e.badges > 0 ? ` <span class="badge good" ${tt('Wochen-Abzeichen', 'Gewonnene Kategorien der Wochenwertung (Tab Community).')}>🏅 ${fmt(e.badges)}</span>` : ''}</strong><span class="muted mono small">${fmt(e.xp_earned ?? 0)} XP · ${fmt(e.prestige ?? e.prestige_score ?? 0)} Refactors</span><button class="btn xs" data-action="view-profile" data-id="${escapeHtml(e.username || '')}">Profil</button></div>`).join('')}</div>`;
 }
 
+// Speicherverwaltung (Fix-Welle 4): alle lokalen Stände auf diesem Gerät, mit Export, manuellem Löschen (mit
+// Bestätigung) und – angemeldet – ausdrücklicher Übernahme von Gast-, Alt- oder Sicherungsstand ins Konto
+function localSaveLabel(e) {
+  if (e.kind === 'slot') {
+    if (e.slot === GUEST_SLOT) return 'Gast-Spielstand';
+    return `Konto #${e.userId}${e.userId === AstraforgeAPI.currentUserId() && AstraforgeAPI.username ? ` (${AstraforgeAPI.username})` : ''}`;
+  }
+  if (e.kind === 'legacy') return 'Alter lokaler Stand (vor dem Update)';
+  return `Sicherung Konto #${e.userId}${e.username ? ` (${e.username})` : ''}`;
+}
+export function renderLocalSaves() {
+  const entries = listLocalSaves();
+  const activeKey = slotKey(ACTIVE_SLOT);
+  const uploadOk = canUploadToCloud();
+  const rows = entries.map(e => {
+    const active = e.key === activeKey;
+    const adoptable = canAdoptEntry(e, ACTIVE_SLOT);
+    const when = e.lastSave ? new Date(e.lastSave).toLocaleString('de-AT') : '–';
+    const adoptLabel = e.slot === GUEST_SLOT ? 'Gastfortschritt in dieses Konto übernehmen' : 'In dieses Konto übernehmen';
+    return `<div class="lb-row" data-save-key="${escapeHtml(e.key)}">
+      <strong class="truncate">${escapeHtml(localSaveLabel(e))}${active ? ' <span class="badge good">aktiv</span>' : ''}</strong>
+      <span class="muted mono small">${escapeHtml(when)} · ${fmt(e.prestigeCount)} Refactors · ${fmtSec(e.lifetime)}</span>
+      <span class="toggle-row">
+        <button class="btn xs" data-action="save-export" data-key="${escapeHtml(e.key)}">Export</button>
+        ${adoptable ? `<button class="btn xs primary" data-action="save-adopt" data-key="${escapeHtml(e.key)}" ${uploadOk ? '' : 'disabled'} ${tt(adoptLabel, uploadOk ? 'Ersetzt nach Bestätigung den Stand dieses Kontos in der Cloud und auf diesem Gerät. Der bisherige Kontostand wird vorher gesichert.' : 'Geht erst, wenn der Cloud-Stand dieses Kontos geladen ist.')}>${escapeHtml(adoptLabel)}</button>` : ''}
+        ${active ? '' : `<button class="btn xs danger" data-action="save-delete" data-key="${escapeHtml(e.key)}">Löschen</button>`}
+      </span>
+    </div>`;
+  }).join('');
+  return `<section class="panel" data-panel="local-saves">
+      <div class="panel-head"><div><div class="eyebrow">Speicherverwaltung</div><h3>${getIcon('settings')} Lokale Spielstände</h3><div class="sub">Jede Identität hat ihren eigenen Stand auf diesem Gerät. Abmelden löscht nichts; gelöscht wird nur, was du hier ausdrücklich löschst.</div></div></div>
+      ${rows ? `<div class="stack" style="gap:4px">${rows}</div>` : '<p class="muted small">Noch kein lokaler Spielstand.</p>'}
+    </section>`;
+}
+
 function renderAccount() {
   const loggedIn = AstraforgeAPI.isLoggedIn();
   const username = AstraforgeAPI.username || '';
@@ -1591,7 +1653,7 @@ function renderAccount() {
     <div class="grid-2">
       <section class="panel">
         ${loggedIn ? `
-          <div class="panel-head"><div><div class="eyebrow">Cloud</div><h3>${getIcon('account')} ${escapeHtml(username)}</h3><div class="sub">Eingeloggt. Der Spielstand wird alle 30s synchronisiert.</div></div><span class="badge good">Online</span></div>
+          <div class="panel-head"><div><div class="eyebrow">Cloud</div><h3>${getIcon('account')} ${escapeHtml(username)}</h3><div class="sub">${isCloudReady() ? 'Eingeloggt. Der Spielstand wird alle 30s synchronisiert.' : 'Eingeloggt. Der Cloud-Stand ist noch nicht geladen – Hochladen ist gesperrt, lokal wird weiter gespeichert.'}</div></div><span class="badge ${isCloudReady() ? 'good' : 'warn'}" data-cloud-ready="${isCloudReady() ? '1' : '0'}">${isCloudReady() ? 'Online' : 'Nicht geladen'}</span></div>
           ${flagged ? `<div class="notice bad" style="margin-bottom:10px">${getIcon('warning')}<div><strong>Account geflaggt.</strong> ${escapeHtml(AstraforgeAPI.flagReason || 'Kein Grund angegeben.')} – Leaderboard ausgeblendet.</div></div>` : ''}
           <div class="toggle-row">
             <button class="btn primary sm" data-action="force-sync">${getIcon('check')} Jetzt speichern</button>
@@ -1629,6 +1691,7 @@ function renderAccount() {
         </div>
       </section>
     </div>
+    ${renderLocalSaves()}
     <section class="panel">
       <div class="panel-head"><div><div class="eyebrow">Hall of Fame</div><h3>${getIcon('trophy')} Leaderboard</h3><div class="sub">Sortiert nach Refactors, dann Code.</div></div><button class="btn sm" data-action="refresh-lb">Aktualisieren</button></div>
       ${renderLeaderboard()}
@@ -1656,12 +1719,19 @@ export function collectAdminSaveEdits() {
   return JSON.stringify(save);
 }
 
-function renderAdminUserEditor(user) {
+// Zahl aus einem (fremden, evtl. manipulierten) Spielstand: nur endliche Zahlen, sonst 0 (CT-N1)
+const finiteOr0 = (v) => { const n = typeof v === 'number' ? v : Number(v); return Number.isFinite(n) ? n : 0; };
+const asList = (v) => (Array.isArray(v) ? v : []);
+const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+// Exportiert für Tests (test/admin-editor.test.mjs)
+export function renderAdminUserEditor(user) {
   let save = {};
-  try { save = JSON.parse(user.game_save || '{}'); } catch (e) { /* ignore */ }
-  const resources = save.resources || {}, buildings = save.buildings || {}, stats = save.stats || {};
-  const techs = save.techs || [], projects = save.projects || [], artifacts = save.artifacts || [];
-  const input = (id, val, extra = '') => `<input id="${id}" class="input" type="number" value="${val}" min="0" ${extra} />`;
+  try { save = asObject(JSON.parse(user.game_save || '{}')); } catch (e) { /* ignore */ }
+  const resources = asObject(save.resources), buildings = asObject(save.buildings), stats = asObject(save.stats);
+  const techs = asList(save.techs), projects = asList(save.projects), artifacts = asList(save.artifacts);
+  // Werte stammen aus dem Spielstand eines anderen Nutzers: als Zahl erzwingen UND escapen
+  const input = (id, val, extra = '') => `<input id="${escapeHtml(id)}" class="input" type="number" value="${escapeHtml(String(finiteOr0(val)))}" min="0" ${extra} />`;
   return `<div class="stack" style="margin-top:12px">
     <p class="muted small">Bearbeite <strong>${escapeHtml(user.username)}</strong> – registriert ${escapeHtml(String(user.created_at || '—'))}</p>
     <div class="admin-editor-section"><div class="eyebrow">Account</div><div class="admin-editor-grid">
@@ -1690,7 +1760,7 @@ function renderAdmin() {
   return `
     <section class="panel">
       <div class="panel-head"><div><div class="eyebrow">Moderation</div><h3>${getIcon('shield')} Geflaggte Accounts</h3><div class="sub">Geflaggte User sind aus dem Leaderboard ausgeblendet.</div></div><button class="btn sm" data-action="admin-refresh">Aktualisieren</button></div>
-      <div class="stack">${rows.length ? rows.map(u => `<div class="admin-user-row"><div class="admin-user-info"><strong>${escapeHtml(u.username)}</strong><span class="muted">Prestige ${u.prestige_score} · Scrap ${fmt(u.total_scrap)}</span><span class="bad small">${escapeHtml(u.flag_reason || '—')}</span></div><div class="admin-user-actions"><button class="btn xs" data-action="admin-unflag" data-username="${escapeHtml(u.username)}">Entflaggen</button><button class="btn xs danger" data-action="admin-ban" data-username="${escapeHtml(u.username)}">Neu flaggen</button><button class="btn xs" data-action="admin-rename-user" data-username="${escapeHtml(u.username)}">Umbenennen</button><button class="btn xs danger" data-action="admin-delete-user" data-username="${escapeHtml(u.username)}">Löschen</button></div></div>`).join('') : '<p class="muted small">Keine geflaggten User.</p>'}</div>
+      <div class="stack">${rows.length ? rows.map(u => `<div class="admin-user-row"><div class="admin-user-info"><strong>${escapeHtml(u.username)}</strong><span class="muted">Prestige ${escapeHtml(fmt(finiteOr0(u.prestige_score)))} · Scrap ${escapeHtml(fmt(finiteOr0(u.total_scrap)))}</span><span class="bad small">${escapeHtml(u.flag_reason || '—')}</span></div><div class="admin-user-actions"><button class="btn xs" data-action="admin-unflag" data-username="${escapeHtml(u.username)}">Entflaggen</button><button class="btn xs danger" data-action="admin-ban" data-username="${escapeHtml(u.username)}">Neu flaggen</button><button class="btn xs" data-action="admin-rename-user" data-username="${escapeHtml(u.username)}">Umbenennen</button><button class="btn xs danger" data-action="admin-delete-user" data-username="${escapeHtml(u.username)}">Löschen</button></div></div>`).join('') : '<p class="muted small">Keine geflaggten User.</p>'}</div>
     </section>
     <div class="grid-3">
       <section class="panel"><div class="eyebrow">Flaggen</div><div class="admin-form" style="margin-top:8px"><input id="admin-flag-username" class="input" placeholder="Username" /><input id="admin-flag-reason" class="input" placeholder="Grund" /><button class="btn danger sm" data-action="admin-flag-submit">Flaggen</button></div></section>
@@ -1714,7 +1784,7 @@ function renderDecisionOverlay() {
   return `<div class="cyber-panel info decision">
     <div class="cyber-head"><span style="font-size:1.4rem">${def.icon}</span><strong>${escapeHtml(def.title)}</strong><span class="t" style="color:var(--muted)">${fmtSec(remaining)}</span></div>
     <div class="cyber-desc">${escapeHtml(def.text)}</div>
-    <div class="progress thin"><span style="width:${(remaining / total) * 100}%"></span></div>
+    <div class="progress thin"><span style="width:${safeNum((remaining / total) * 100).toFixed(1)}%"></span></div>
     <div class="stack" style="gap:6px">${def.options.map((o, i) => `<button class="btn ${i === 0 ? 'primary' : ''} block decision-opt" data-action="decide" data-index="${i}" style="flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px"><span>${escapeHtml(o.label)}</span><span class="small" style="font-weight:500;opacity:0.8;white-space:normal;text-align:left">${escapeHtml(o.desc)}</span></button>`).join('')}</div>
   </div>`;
 }
@@ -1722,15 +1792,19 @@ function renderDecisionOverlay() {
 export function renderCyberEventOverlay() {
   const ce = state.cyberEvent;
   if (!ce) return renderDecisionOverlay();
-  const remaining = Math.max(0, (ce.endsAt - Date.now()) / 1000);
-  const pct = ce.type === 'interactive'
-    ? Math.min(100, ((ce.clicksDone || 0) / ce.clicksRequired) * 100)
-    : Math.min(100, (1 - remaining / ((ce.endsAt - ce.startedAt) / 1000)) * 100);
-  return `<div class="cyber-panel ${ce.color}">
-    <div class="cyber-head"><span style="font-size:1.4rem">${ce.icon || '⚡'}</span><strong>${escapeHtml(ce.name)}</strong><span class="t">${fmtSec(remaining)}</span></div>
-    <div class="cyber-desc">${escapeHtml(ce.desc)}</div>
-    <div class="progress"><span style="width:${pct}%"></span></div>
-    ${ce.type === 'interactive' ? `<button class="btn primary block cyber-btn" data-action="cyber-event-click">${ce.icon || '⚡'} Patch deployen (${ce.clicksDone || 0}/${ce.clicksRequired})</button>` : '<div class="muted small" style="text-align:center">Wird automatisch aktiv…</div>'}
+  // Name, Farbe, Icon und Klickziel kommen aus der Definition (Spielcode), nicht aus dem Spielstand (Fund 4)
+  const def = cyberEventDef(ce.id);
+  if (!def) return renderDecisionOverlay();
+  const remaining = Math.max(0, (Number(ce.endsAt) - Date.now()) / 1000);
+  const clicksDone = safeInt(ce.clicksDone);
+  const pct = def.type === 'interactive'
+    ? Math.min(100, (clicksDone / def.clicksRequired) * 100)
+    : Math.min(100, (1 - remaining / ((Number(ce.endsAt) - Number(ce.startedAt)) / 1000)) * 100);
+  return `<div class="cyber-panel ${escapeHtml(def.color)}">
+    <div class="cyber-head"><span style="font-size:1.4rem">${escapeHtml(def.icon || '⚡')}</span><strong>${escapeHtml(def.name)}</strong><span class="t">${fmtSec(remaining)}</span></div>
+    <div class="cyber-desc">${escapeHtml(def.desc)}</div>
+    <div class="progress"><span style="width:${safeNum(pct).toFixed(1)}%"></span></div>
+    ${def.type === 'interactive' ? `<button class="btn primary block cyber-btn" data-action="cyber-event-click">${escapeHtml(def.icon || '⚡')} Patch deployen (${clicksDone}/${safeInt(def.clicksRequired)})</button>` : '<div class="muted small" style="text-align:center">Wird automatisch aktiv…</div>'}
   </div>`;
 }
 

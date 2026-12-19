@@ -1,11 +1,11 @@
-import { createStore } from 'solid-js/store';
+import { createStore, reconcile, unwrap } from 'solid-js/store';
 import { rand } from '../lib/format.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
 import { BUILDINGS } from '../data/buildings.js';
 import { TECHS, TECH_TIERS } from '../data/techs.js';
 import { PROJECTS } from '../data/projects.js';
 import { ARTIFACTS } from '../data/artifacts.js';
-import { zeroResources, chronicleCostFor, RESOURCES, OPERATIONS_MODES } from '../data/misc.js';
+import { zeroResources, chronicleCostFor, RESOURCES, OPERATIONS_MODES, WORLDS, FOCI, MISSIONS, COLONY_MAX_LEVEL } from '../data/misc.js';
 import { RESERVE_MINUTES, MISSION_FOCI } from '../data/devops.js';
 import { QUESTS } from '../data/quests.js';
 import { COFFEE_INTERVAL_MS } from '../data/daily.js';
@@ -18,9 +18,16 @@ import { MANDATES, MANDATE_STEPS } from '../data/mandates.js';
 import { getMail } from '../data/mails.js';
 import { CODE_LEVELS, getCodeTask } from '../data/codeTasks.js';
 import { emitToast } from '../lib/toast.js';
+import { createSaveSession } from '../lib/saveSession.js';
+import { getTabLock } from '../lib/tabLock.js';
+// Gemeinsame Grenzen mit der Server-Validierung (backend/lib/saveValidation.js, Fix-Welle 3 Fund 8)
+import SHARED_LIMITS from '../../backend/lib/sharedLimits.json' with { type: 'json' };
 
-export const SAVE_KEY = 'dev-tycoon-save-v1';
+export const BOOST_QUEUE_MAX = SHARED_LIMITS.BOOST_QUEUE_MAX;
+
 export const BUY_AMOUNTS = [1, 10, 100, 'max'];
+// Kennungen im Spielstand (wie backend/lib/saveValidation.js ID_PATTERN)
+const SAFE_ID = /^[A-Za-z0-9_:.\-]{1,64}$/;
 const VERSION = 13;
 
 // Sehr alte Saves (Astraforge-Weltraum-Thema) auf die aktuellen IDs mappen.
@@ -480,7 +487,7 @@ export function normalizeState(candidate) {
   if (!merged.boost || typeof merged.boost !== 'object' || Number(merged.boost.endsAt || 0) <= Date.now()) merged.boost = null;
   merged.boostQueue = (Array.isArray(merged.boostQueue) ? merged.boostQueue : [])
     .filter(q => q && typeof q.name === 'string' && q.effects && typeof q.effects === 'object' && asFiniteNumber(q.duration, 0) > 0)
-    .slice(0, 10)
+    .slice(0, BOOST_QUEUE_MAX)
     .map(q => ({
       name: q.name,
       effects: Object.fromEntries(Object.entries(q.effects).filter(([, v]) => Number.isFinite(v))),
@@ -495,22 +502,73 @@ export function normalizeState(candidate) {
     merged.stats.totalAtLastPrestige = { ...merged.stats.total };
   }
 
-  merged.colonies = Array.isArray(merged.colonies) ? merged.colonies : [];
-  merged.expeditions = Array.isArray(merged.expeditions) ? merged.expeditions : [];
-  merged.achievements = Array.isArray(merged.achievements) ? merged.achievements : [];
-  merged.prestigeMilestones = Array.isArray(merged.prestigeMilestones) ? merged.prestigeMilestones : [];
-  merged.equippedChips = Array.isArray(merged.equippedChips) ? merged.equippedChips : [];
-  merged.ownedChips = Array.isArray(merged.ownedChips) ? merged.ownedChips : [];
+  // Verschachtelte Allowlist auch im Client (Fix-Welle 2, Fund 4): Werte, die der Renderer anzeigt, haben nach dem
+  // Laden (lokal, Cloud, Import) immer ihren Typ – IDs als kurze Kennungen, Zahlen endlich, Texte als String.
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const idOf = (v) => (typeof v === 'string' && SAFE_ID.test(v) ? v : null);
+  const textOf = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const idListOf = (v) => (Array.isArray(v) ? [...new Set(v.filter(x => idOf(x)))] : []);
+  const numMapOf = (v, min = -Infinity) => Object.fromEntries(Object.entries(isObj(v) ? v : {})
+    .filter(([k, n]) => SAFE_ID.test(k) && Number.isFinite(n) && n >= min));
+  const effectsOf = (v) => numMapOf(v);
+  merged.colonies = (Array.isArray(merged.colonies) ? merged.colonies : [])
+    .filter(c => isObj(c) && idOf(c.id))
+    .map(c => ({
+      id: c.id,
+      name: textOf(c.name, 100) || (WORLDS.find(w => w.id === c.world) || WORLDS[0]).name,
+      world: WORLDS.some(w => w.id === c.world) ? c.world : WORLDS[0].id,
+      focus: FOCI.some(f => f.id === c.focus) ? c.focus : FOCI[0].id,
+      level: Math.min(COLONY_MAX_LEVEL, Math.max(1, Math.floor(asFiniteNumber(c.level, 1)))),
+      stability: Math.min(130, Math.max(0, asFiniteNumber(c.stability, 100)))
+    }));
+  merged.expeditions = (Array.isArray(merged.expeditions) ? merged.expeditions : [])
+    .filter(m => isObj(m) && idOf(m.id) && MISSIONS.some(x => x.id === m.missionId))
+    .map(m => ({
+      id: m.id, missionId: m.missionId, name: MISSIONS.find(x => x.id === m.missionId).name,
+      start: asFiniteNumber(m.start, 0), end: asFiniteNumber(m.end, 0), powerUsed: Math.max(0, asFiniteNumber(m.powerUsed, 0))
+    }));
+  merged.achievements = idListOf(merged.achievements);
+  merged.prestigeMilestones = idListOf(merged.prestigeMilestones);
+  merged.equippedChips = idListOf(merged.equippedChips);
+  merged.ownedChips = idListOf(merged.ownedChips);
+  merged.protocolCooldowns = numMapOf(merged.protocolCooldowns);
+  merged.chronicleUpgrades = numMapOf(merged.chronicleUpgrades, 0);
+  merged.doctrine = idOf(merged.doctrine);
+  merged.activeProtocol = idOf(merged.activeProtocol);
+  merged.operationsMode = OPERATIONS_MODES.some(m => m.id === merged.operationsMode) ? merged.operationsMode : 'balanced';
+  merged.selectedTab = idOf(merged.selectedTab) || 'overview';
+  merged.lastDecisionId = idOf(merged.lastDecisionId);
+  merged.event = isObj(merged.event) && typeof merged.event.name === 'string'
+    ? { name: textOf(merged.event.name, 100), desc: textOf(merged.event.desc), duration: Math.max(0, asFiniteNumber(merged.event.duration, 0)), effects: effectsOf(merged.event.effects) }
+    : null;
+  merged.eventEnds = asFiniteNumber(merged.eventEnds, 0);
+  if (isObj(merged.boost)) merged.boost = { name: textOf(merged.boost.name, 100), effects: effectsOf(merged.boost.effects), endsAt: asFiniteNumber(merged.boost.endsAt, 0) };
   merged.mainframeSlots = Math.max(3, Math.floor(asFiniteNumber(merged.mainframeSlots, 3)));
-  merged.log = Array.isArray(merged.log) && merged.log.length > 0 ? merged.log : base.log;
-  if (!merged.stocks || typeof merged.stocks !== 'object') merged.stocks = {};
+  merged.log = (Array.isArray(merged.log) ? merged.log : [])
+    .filter(e => isObj(e) && typeof e.text === 'string')
+    .map(e => ({ text: e.text.slice(0, 500), time: asFiniteNumber(e.time, 0) }))
+    .slice(-200);
+  if (!merged.log.length) merged.log = base.log;
+  merged.stocks = numMapOf(merged.stocks, 0);
   merged.stockMarket = base.stockMarket; // kommt immer vom Server
   if (!merged.nextCyberEventAt) merged.nextCyberEventAt = Date.now() + rand(4 * 60e3, 9 * 60e3);
   if (!merged.nextDecisionAt) merged.nextDecisionAt = Date.now() + rand(6 * 60e3, 10 * 60e3);
   // Flüchtige Zustände: fliegender Bug nie persistieren, abgelaufene Overlays verwerfen
   merged.asteroidActive = false;
-  if (!merged.decision || typeof merged.decision !== 'object' || Number(merged.decision.endsAt || 0) <= Date.now()) merged.decision = null;
-  if (!merged.cyberEvent || typeof merged.cyberEvent !== 'object' || Number(merged.cyberEvent.endsAt || 0) <= Date.now()) merged.cyberEvent = null;
+  if (!merged.decision || typeof merged.decision !== 'object' || !idOf(merged.decision.id) || Number(merged.decision.endsAt || 0) <= Date.now()) merged.decision = null;
+  else merged.decision = { id: merged.decision.id, startedAt: asFiniteNumber(merged.decision.startedAt, 0), endsAt: asFiniteNumber(merged.decision.endsAt, 0) };
+  if (!merged.cyberEvent || typeof merged.cyberEvent !== 'object' || !idOf(merged.cyberEvent.id) || Number(merged.cyberEvent.endsAt || 0) <= Date.now()) merged.cyberEvent = null;
+  else {
+    // Anzeige-Felder kommen beim Rendern aus der Definition (renderers.js); hier nur Typen sichern
+    const ce = merged.cyberEvent;
+    merged.cyberEvent = {
+      id: ce.id, name: textOf(ce.name, 100), desc: textOf(ce.desc), type: ce.type === 'interactive' ? 'interactive' : 'passive',
+      color: idOf(ce.color) || 'info', icon: textOf(ce.icon, 16),
+      ...(Number.isFinite(ce.clicksRequired) ? { clicksRequired: ce.clicksRequired } : {}),
+      clicksDone: Math.max(0, Math.floor(asFiniteNumber(ce.clicksDone, 0))),
+      startedAt: asFiniteNumber(ce.startedAt, 0), endsAt: asFiniteNumber(ce.endsAt, 0)
+    };
+  }
   if (!merged.nextAsteroidAt) merged.nextAsteroidAt = Date.now() + rand(90e3, 180e3);
   merged.version = VERSION;
   return merged;
@@ -520,21 +578,22 @@ function safeStorage() {
   try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; }
 }
 
+// ── Lokale Spielstände pro Identität (Fix-Welle 4, lib/saveSession.js) ──
+// Die Identität (Konto aus dem Token oder Gast) steht beim Laden der Seite fest. Login und Logout laden neu, daher
+// schreibt jeder Speicheraufruf dieses Seitenaufrufs – auch aus visibilitychange/beforeunload – nur in den Schlüssel
+// dieser Identität. Hochladen ist erst nach erfolgreichem, zur Konto-ID passendem Cloud-Load freigegeben.
+// Schreiben und Hochladen nur, solange dieser Tab die Ein-Tab-Sperre hält (Fix-Welle 5, lib/tabLock.js).
+export const saveSession = createSaveSession({ api: AstraforgeAPI, isActive: () => getTabLock().isActive() });
+export const ACTIVE_SLOT = saveSession.slot;
+
 function loadState() {
-  const storage = safeStorage();
-  if (!storage) return null;
+  const raw = saveSession.readLocal();
+  if (!raw) return null;
   try {
-    const raw = storage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return normalizeState(parsed);
+    return normalizeState(raw);
   } catch (e) {
     console.warn('Could not load save', e);
-    try {
-      const raw = storage.getItem(SAVE_KEY);
-      if (raw) storage.setItem(`${SAVE_KEY}.corrupt.${Date.now()}`, raw);
-    } catch (_) { /* ignore */ }
+    try { safeStorage()?.setItem(`${saveSession.key}.corrupt.${Date.now()}`, JSON.stringify(raw)); } catch (_) { /* ignore */ }
     return null;
   }
 }
@@ -546,8 +605,6 @@ initial.cache = { leaderboard: null, bonuses: null, rates: {} };
 
 export const [state, setState] = createStore(initial);
 
-let lastCloudSync = 0;
-
 export function snapshotState() {
   const snapshot = JSON.parse(JSON.stringify(state));
   delete snapshot.stockMarket;
@@ -555,34 +612,80 @@ export function snapshotState() {
   return snapshot;
 }
 
-export function saveState() {
+function onBackgroundUploadError(e) {
+  // Konflikt meldet der Konfliktdialog, verworfene Antworten sind kein Fehler
+  if (e?.code === 'conflict' || e?.code === 'stale-response' || e?.code === 'explicit-pending') return;
+  console.warn('Cloud sync error:', e);
+  // Server lehnt Saves eines veralteten Tabs ab (neueres Save-Format in der Cloud)
+  if (/neu laden/.test(e?.message || '')) emitToast(e.message, 'bad');
+}
+
+// Gibt zurück, ob der lokale Stand bestätigt geschrieben wurde: Speicher voll oder gesperrt liefert false, ebenso
+// ein angehaltenes Speichern (Alles löschen, anderer Tab aktiv). `cloud: 'auto'` lädt im 30-s-Takt im Hintergrund
+// hoch, `'off'` nur lokal (wer gleich ausdrücklich hochlädt, nimmt forceCloudSync – derselbe Single-Flight-Upload).
+export function saveState({ cloud = 'auto' } = {}) {
+  if (saveSession.isSuspended()) return false;
+  let localOk = false;
   try {
     setState('stats', 'lastSave', Date.now());
     const snapshot = snapshotState();
-    const storage = safeStorage();
-    if (storage) storage.setItem(SAVE_KEY, JSON.stringify(snapshot));
-    if (AstraforgeAPI.isLoggedIn()) {
-      const now = Date.now();
-      if (now - lastCloudSync > 30000) {
-        AstraforgeAPI.saveGame(snapshot).catch(e => {
-          console.warn('Cloud sync error:', e);
-          // Server lehnt Saves eines veralteten Tabs ab (neueres Save-Format in der Cloud)
-          if (/neu laden/.test(e?.message || '')) emitToast(e.message, 'bad');
-        });
-        lastCloudSync = now;
-      }
-    }
+    localOk = saveSession.writeLocal(snapshot);
+    if (!localOk) console.warn('Could not save locally');
+    if (cloud === 'auto') saveSession.maybeUpload(snapshot, onBackgroundUploadError);
   } catch (e) {
     console.warn('Could not save', e);
   }
+  return localOk;
 }
 
-export function forceCloudSync() {
-  if (AstraforgeAPI.isLoggedIn()) {
-    return AstraforgeAPI.saveGame(snapshotState()).then(() => { lastCloudSync = Date.now(); });
-  }
-  return Promise.resolve();
+/**
+ * Stand vollständig ersetzen (Fix-Welle 5, B4): kein Zusammenführen mit dem bisherigen Store – Schlüssel, die im
+ * neuen Stand fehlen (z. B. Aktien im Depot), verschwinden. Börsenkurse und Cache bleiben.
+ * Ohne `force` nur, wenn der neue Stand neuer ist. @returns {boolean} übernommen
+ */
+export function replaceState(save, { force = false } = {}) {
+  if (!save || typeof save !== 'object') return false;
+  const normalized = normalizeState(save);
+  const remoteLastSave = Number(normalized?.stats?.lastSave || 0);
+  if (!(force === true || remoteLastSave > Number(state?.stats?.lastSave || 0))) return false;
+  const current = unwrap(state);
+  const next = { ...normalized, stockMarket: current.stockMarket, cache: current.cache };
+  setState(reconcile(next, { merge: false }));
+  return true;
 }
+
+// Ausdrücklicher Upload. Lehnt ab (statt still zu „gelingen“), wenn kein Token da ist, das Token zu einem anderen
+// Konto gehört oder der Cloud-Stand in dieser Sitzung nicht geladen wurde.
+export function forceCloudSync() {
+  return saveSession.upload(snapshotState());
+}
+
+// Genau diesen Stand hochladen (Import, Übernahme eines Gast- oder Altstands). Gleiche Freigabe wie forceCloudSync;
+// erfolgreich erst, wenn der Server genau diesen Stand mit einer neuen Revision bestätigt (Fix-Welle 6).
+export function uploadSave(save) {
+  return saveSession.uploadExplicit(save);
+}
+
+// Konflikt mit dem Cloud-Stand (409, Fix-Welle 6): Handler bekommt { revision, cloud, corrupt }
+export function onSaveConflict(handler) { saveSession.setConflictHandler(handler); }
+export function pendingSaveConflict() { return saveSession.conflict(); }
+// Cloud-Stand übernehmen bzw. diesen Stand mit der aktuellen Revision erneut senden
+export function resolveConflictWithCloud(apply) { return saveSession.takeCloud(apply); }
+export function resolveConflictKeepLocal() { return saveSession.keepLocal(snapshotState()); }
+// App abgebaut: keine Antwort mehr verarbeiten, nichts mehr schreiben
+export function disposeSaving() { saveSession.dispose(); }
+
+// Cloud-Stand laden und abgleichen (siehe saveSession.reconcile)
+export function reconcileCloud(apply, opts = {}) {
+  return saveSession.reconcile(apply, opts);
+}
+
+export function canUploadToCloud() { return saveSession.canUpload(); }
+export function isCloudReady() { return saveSession.isCloudReady(); }
+export function sessionEnded() { return saveSession.sessionEnded(); }
+// Vor einem Reload, der den aktiven Stand bewusst verwirft
+export function suspendSaving() { saveSession.suspend(); }
+export function savingSuspended() { return saveSession.isSuspended(); }
 
 // --- Helpers ---
 export function totalBuildings(s = state) { return BUILDINGS.reduce((acc, b) => acc + (s.buildings[b.id] || 0), 0); }

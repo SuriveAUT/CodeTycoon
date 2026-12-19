@@ -8,19 +8,47 @@ export const AstraforgeAPI = {
     // Current logged-in user state
     token: localStorage.getItem('astraforge_token'),
     username: localStorage.getItem('astraforge_username'),
+    // Konto-ID: Schlüssel der lokalen Sicherung bei fehlgeschlagenem Logout-Sync (lib/logoutFlow.js)
+    userId: localStorage.getItem('astraforge_user_id'),
     flagged: localStorage.getItem('astraforge_flagged') === '1',
     flagReason: localStorage.getItem('astraforge_flag_reason') || '',
     // Only shows the admin UI; the server checks admin rights on every admin request.
     isAdmin: localStorage.getItem('astraforge_admin') === '1',
 
+    _setUserId(id) {
+        const text = String(id ?? '').trim();
+        if (!/^[1-9]\d{0,15}$/.test(text)) return;
+        this.userId = text;
+        localStorage.setItem('astraforge_user_id', text);
+    },
+
+    // Konto-ID aus dem Konto-Status, sonst aus dem eigenen Token (Nutzlast, ohne Prüfung – nur zur Zuordnung)
+    currentUserId() {
+        if (this.userId) return this.userId;
+        try {
+            const part = String(this.token || '').split('.')[1];
+            if (!part) return null;
+            const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+            const text = String(json?.id ?? '');
+            return /^[1-9]\d{0,15}$/.test(text) ? text : null;
+        } catch {
+            return null;
+        }
+    },
+
+    // Alle Konto-Antworten (Login, Save, Load, Status) haben dasselbe Format { id, username, flagged, flagReason,
+    // isAdmin } (Fix-Welle 3, Fund 6). Fehlt ein Feld trotzdem, bleibt der bisherige Wert stehen.
     _setAccountStatus(account) {
         if (!account || typeof account !== 'object') return;
+        if (account.id !== undefined) this._setUserId(account.id);
         if (account.username) {
             this.username = account.username;
             localStorage.setItem('astraforge_username', account.username);
         }
-        this.isAdmin = Boolean(account.isAdmin);
-        localStorage.setItem('astraforge_admin', this.isAdmin ? '1' : '0');
+        if (typeof account.isAdmin === 'boolean') {
+            this.isAdmin = account.isAdmin;
+            localStorage.setItem('astraforge_admin', this.isAdmin ? '1' : '0');
+        }
         this.flagged = Boolean(account.flagged);
         this.flagReason = account.flagReason || account.flag_reason || '';
         localStorage.setItem('astraforge_flagged', this.flagged ? '1' : '0');
@@ -42,10 +70,18 @@ export const AstraforgeAPI = {
     },
 
     // Helper to make authenticated requests
+    // 401 zur Anfrage mit `sentToken`: nur abmelden, wenn das Token noch dasselbe ist (Fix-Welle 5). Hat sich ein
+    // anderer Tab inzwischen neu angemeldet, bleibt dessen Token stehen; dieser Seitenaufruf vergisst nur sein altes.
+    // logout() entfernt nur das eigene Token aus dem localStorage (Fix-Welle 6).
+    _onUnauthorized(sentToken) {
+        if (sentToken && this.token === sentToken) this.logout();
+    },
+
     async _request(endpoint, method = 'GET', body = null) {
         const headers = { 'Content-Type': 'application/json' };
-        if (this.token) {
-            headers['Authorization'] = `Bearer ${this.token}`;
+        const sentToken = this.token;
+        if (sentToken) {
+            headers['Authorization'] = `Bearer ${sentToken}`;
         }
 
         const config = { method, headers };
@@ -75,11 +111,15 @@ export const AstraforgeAPI = {
             }
 
             if (!response.ok) {
-                if (response.status === 401 || response.status === 403) {
-                    // Keep local session in sync with backend auth state.
-                    this.logout();
-                }
-                throw new Error(data.error || 'API Request failed');
+                // Nur 401 heißt "Sitzung ungültig" (abgelaufen, widerrufen, Konto weg) -> lokal abmelden.
+                // 403 heißt "angemeldet, aber nicht erlaubt" (z. B. Chat-Sperre, Admin-Route): Fehler zeigen,
+                // Sitzung behalten (Fix-Welle 2, Fund 6).
+                if (response.status === 401) this._onUnauthorized(sentToken);
+                const error = new Error(data.error || 'API Request failed');
+                error.status = response.status;
+                // Antwortdaten mitgeben (z. B. 409 mit aktuellem Cloud-Stand und Revision)
+                error.data = data;
+                throw error;
             }
             return data;
         } catch (err) {
@@ -101,19 +141,41 @@ export const AstraforgeAPI = {
         this.username = data.username;
         localStorage.setItem('astraforge_token', data.token);
         localStorage.setItem('astraforge_username', data.username);
+        this.userId = null;
+        localStorage.removeItem('astraforge_user_id');
+        this._setUserId(data.userId);
         this._setAccountStatus(data.account);
         return data;
     },
 
-    // User Logout
+    // Serverseitig abmelden: erhöht token_version, alle Tokens dieses Kontos werden ungültig (Fund 7).
+    // Best effort – ohne Netz bleibt nur das lokale Abmelden; das Token läuft dann regulär ab.
+    async revokeSession() {
+        if (!this.token) return false;
+        try {
+            await this._request('/auth/logout', 'POST');
+            return true;
+        } catch {
+            return false;
+        }
+    },
+
+    // User Logout (lokal). Entfernt die Anmeldung im localStorage nur, wenn dort noch das eigene Token steht – hat sich
+    // ein anderer Tab inzwischen neu angemeldet, bleibt dessen Anmeldung stehen (Fix-Welle 6).
     logout() {
+        const own = this.token;
+        let stored = null;
+        try { stored = localStorage.getItem('astraforge_token'); } catch (_) { stored = null; }
         this.token = null;
         this.username = null;
+        this.userId = null;
         this.flagged = false;
         this.flagReason = '';
         this.isAdmin = false;
+        if (stored !== null && stored !== own) return;
         localStorage.removeItem('astraforge_token');
         localStorage.removeItem('astraforge_username');
+        localStorage.removeItem('astraforge_user_id');
         localStorage.removeItem('astraforge_flagged');
         localStorage.removeItem('astraforge_flag_reason');
         localStorage.removeItem('astraforge_admin');
@@ -124,17 +186,20 @@ export const AstraforgeAPI = {
         return !!this.token;
     },
 
-    // Save game state
-    async saveGame(gameStateObject) {
-        const data = await this._request('/game/save', 'POST', { gameData: gameStateObject });
-        this._setAccountStatus(data.account);
+    // Save game state. baseRevision = Cloud-Revision, auf der der Stand aufbaut (Compare-and-Swap, Fix-Welle 6).
+    // Konto-Status nur übernehmen, wenn noch dasselbe Token aktiv ist (verspätete Antwort nach Token-Wechsel).
+    async saveGame(gameStateObject, baseRevision) {
+        const sentToken = this.token;
+        const data = await this._request('/game/save', 'POST', { gameData: gameStateObject, baseRevision });
+        if (this.token === sentToken) this._setAccountStatus(data.account);
         return data;
     },
 
     // Load game state
     async loadGame() {
+        const sentToken = this.token;
         const data = await this._request('/game/load', 'GET');
-        this._setAccountStatus(data.account);
+        if (this.token === sentToken) this._setAccountStatus(data.account);
         return data;
     },
 
@@ -155,18 +220,19 @@ export const AstraforgeAPI = {
     },
 
     // Paket buchen. Wirft nie: { status, data } – 200 gebucht, 4xx mit data.refund abgelehnt (Kosten erstatten),
-    // 0/5xx/429 ohne refund → später mit derselben requestId erneut. Eigener Aufruf, weil _request bei 403
-    // ausloggt, geflaggte Accounts hier aber 403 bekommen.
+    // 0/5xx/429 ohne refund → später mit derselben requestId erneut. Eigener Aufruf mit eigener Fehlerauswertung
+    // (geflaggte Accounts bekommen hier 403 und bleiben angemeldet).
     async contribute(body) {
         const headers = { 'Content-Type': 'application/json' };
-        if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+        const sentToken = this.token;
+        if (sentToken) headers['Authorization'] = `Bearer ${sentToken}`;
         try {
             const response = await this._fetchWithTimeout(`${API_BASE_URL}/community/contribute`, {
                 method: 'POST', headers, body: JSON.stringify(body)
             }, REQUEST_TIMEOUT_MS);
             let data = null;
             try { data = await response.json(); } catch (_) { data = null; }
-            if (response.status === 401) this.logout();
+            if (response.status === 401) this._onUnauthorized(sentToken);
             return { status: response.status, data };
         } catch (_) {
             return { status: 0, data: null };
@@ -229,9 +295,20 @@ export const AstraforgeAPI = {
         return this._request('/stocks/prices', 'GET');
     },
 
-    // Shared stock market: register a trade to influence next price tick
+    // Gemeinsame Börse: Handel melden, damit er den nächsten Kurs-Tick beeinflusst (Fix-Welle 3, Fund 7).
+    // Wirft nie. { status: 'local' } = Gast, nur lokal; 'confirmed' = Server hat den Kurseinfluss angenommen;
+    // 'rejected' = Server hat mit einem HTTP-Fehler geantwortet (Limit, Depot) – der lokale Handel bleibt, der Kurs aber
+    // unbeeinflusst; 'unknown' = keine Antwort (Netz, Zeitüberschreitung): ob der Server den Handel verbucht hat, ist
+    // offen (Fix-Welle 4, Fund B3).
     async recordStockTrade(stockId, shares, direction) {
-        if (!this.token) return; // guests can trade client-side but don't affect market
-        return this._request('/stocks/trade', 'POST', { stockId, shares, direction }).catch(() => {});
+        if (!this.token) return { status: 'local' };
+        try {
+            await this._request('/stocks/trade', 'POST', { stockId, shares, direction });
+            return { status: 'confirmed' };
+        } catch (err) {
+            const httpStatus = Number(err?.status) || 0;
+            if (!httpStatus) return { status: 'unknown', error: 'Keine Antwort vom Server – ob der Kurseinfluss verbucht wurde, ist unbekannt.', httpStatus: 0 };
+            return { status: 'rejected', error: err?.message || 'Vom Server abgelehnt.', httpStatus };
+        }
     },
 };

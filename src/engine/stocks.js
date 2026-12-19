@@ -2,9 +2,15 @@
 import { state, setState } from '../store/gameState.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
 
-import { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, dividendBonusForShares } from '../data/stocks.js';
+import { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, MAX_SHARES_PER_TRADE, dividendBonusForShares } from '../data/stocks.js';
 import { TECHS } from '../data/techs.js';
-export { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS };
+export { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, MAX_SHARES_PER_TRADE };
+
+// Ganze Stückzahl im Server-Limit (data-shares aus dem DOM ist nicht vertrauenswürdig)
+function clampShares(shares) {
+  const n = Math.floor(Number(shares));
+  return Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_SHARES_PER_TRADE) : 0;
+}
 
 // Kurse skalieren mit der höchsten gelernten Tech-Stufe des Runs, damit der Dividenden-Cap mitten in jeder
 // Stufe etwa 30 Minuten Revenue kostet (kalibriert mit npm run sim). Der Server liefert Kurse auf Basisniveau.
@@ -33,8 +39,9 @@ export async function fetchServerStockPrices() {
     STOCKS.forEach(s => {
       const p = data.prices[s.id];
       const h = data.history?.[s.id];
-      if (p !== undefined) prices[s.id] = p;
-      if (h !== undefined) history[s.id] = h;
+      // Nur endliche, positive Kurse übernehmen (ein NaN vom Server fiele sonst auf den Basispreis zurück)
+      if (typeof p === 'number' && Number.isFinite(p) && p > 0) prices[s.id] = p;
+      if (Array.isArray(h)) history[s.id] = h.filter(v => typeof v === 'number' && Number.isFinite(v) && v > 0);
     });
 
     setState('stockMarket', {
@@ -72,8 +79,28 @@ export function getOwnedShares(stockId) {
   return state.stocks?.[stockId] || 0;
 }
 
-export function buyStock(stockId, shares) {
+// Lokaler Handel und Kurseinfluss sind getrennt (Fix-Welle 3, Fund 7): der Handel wird sofort lokal gebucht, den
+// Kurseinfluss bestätigt erst der Server. state.stockMarket.lastTrade (nicht im Spielstand) zeigt beides im Börsen-Tab,
+// onReport bekommt das Ergebnis der Server-Meldung ({ status: 'local' | 'confirmed' | 'rejected' | 'unknown', error? }).
+let tradeSeq = 0;
+function reportTrade(stockId, shares, direction, onReport) {
+  const seq = ++tradeSeq;
+  const base = { seq, stockId, shares, direction, at: Date.now() };
+  setState('stockMarket', 'lastTrade', { ...base, status: AstraforgeAPI.isLoggedIn() ? 'pending' : 'local' });
+  return Promise.resolve(AstraforgeAPI.recordStockTrade(stockId, shares, direction))
+    .catch(err => ({ status: 'unknown', error: err?.message || String(err) }))
+    .then(result => {
+      const report = { status: result?.status || 'unknown', error: result?.error || '' };
+      // Ältere Meldungen überschreiben die Anzeige eines neueren Handels nicht
+      if (state.stockMarket?.lastTrade?.seq === seq) setState('stockMarket', 'lastTrade', { ...base, ...report });
+      if (typeof onReport === 'function') onReport({ ...base, ...report });
+      return report;
+    });
+}
+
+export function buyStock(stockId, rawShares, onReport) {
   const stock = STOCKS.find(s => s.id === stockId);
+  const shares = clampShares(rawShares);
   if (!stock || shares <= 0) return false;
   const price = getStockPrice(stockId);
   const totalCost = price * shares;
@@ -81,23 +108,22 @@ export function buyStock(stockId, shares) {
   setState('resources', 'energy', Math.max(0, (state.resources.energy || 0) - totalCost));
   setState('stocks', stockId, getOwnedShares(stockId) + shares);
   setState('stats', 'stockTrades', (state.stats.stockTrades || 0) + 1);
-  // Report to backend so the trade influences the next global price tick
-  AstraforgeAPI.recordStockTrade(stockId, shares, 'buy');
+  reportTrade(stockId, shares, 'buy', onReport);
   return true;
 }
 
-export function sellStock(stockId, shares) {
+export function sellStock(stockId, shares, onReport) {
   const stock = STOCKS.find(s => s.id === stockId);
   if (!stock) return false;
   const owned = getOwnedShares(stockId);
-  const toSell = Math.min(shares, owned);
+  const toSell = Math.min(clampShares(shares), owned);
   if (toSell <= 0) return false;
   const price = getStockPrice(stockId);
   const revenue = price * toSell * (1 - BROKER_FEE);
   setState('stocks', stockId, owned - toSell);
   setState('stats', 'stockTrades', (state.stats.stockTrades || 0) + 1);
   setState('resources', 'energy', (state.resources.energy || 0) + revenue);
-  AstraforgeAPI.recordStockTrade(stockId, toSell, 'sell');
+  reportTrade(stockId, toSell, 'sell', onReport);
   return true;
 }
 

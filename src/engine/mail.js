@@ -4,7 +4,7 @@ import { currentRates } from '../store/bonuses.js';
 import { MAILS, MAIL_SENDERS, getMail } from '../data/mails.js';
 import { RESOURCE_LABELS } from '../data/misc.js';
 import { COFFEE_MAX } from '../data/daily.js';
-import { setBoost } from './daily.js';
+import { setBoost, canAddBoost, BOOST_QUEUE_FULL_TEXT } from './daily.js';
 import { speedUpLab } from './lab.js';
 import { fmt } from '../lib/format.js';
 import { emitToast } from '../lib/toast.js';
@@ -53,8 +53,8 @@ function applyChoice(choice) {
     parts.push(`+${fmt(amount)} ${RESOURCE_LABELS[choice.grant.res] || choice.grant.res}`);
   }
   if (choice.boost) {
-    const started = setBoost({ name: choice.boost.name, effects: choice.boost.effects, duration: choice.boost.minutes * 60e3 });
-    parts.push(`${choice.boost.name} (${choice.boost.minutes} min${started ? '' : ', nach dem laufenden Boost'})`);
+    const status = setBoost({ name: choice.boost.name, effects: choice.boost.effects, duration: choice.boost.minutes * 60e3 });
+    parts.push(`${choice.boost.name} (${choice.boost.minutes} min${status === 'queued' ? ', nach dem laufenden Boost' : ''})`);
   }
   if (choice.lab) {
     const n = speedUpLab(choice.lab * 3600e3);
@@ -68,12 +68,14 @@ function applyChoice(choice) {
   return parts;
 }
 
-// Antwort auf eine Mail mit Entscheidung. Gibt die Effekt-Texte zurück (oder null).
+// Antwort auf eine Mail mit Entscheidung. Gibt die Effekt-Texte zurück (oder null). Bringt die Wahl einen Boost und
+// ist die Boost-Warteschlange voll, bleibt die Mail unbeantwortet: { queueFull: true, text } (Fix-Welle 4, Fund B2).
 export function answerMail(id, index) {
   const def = getMail(id);
   const i = mailInbox().findIndex(m => m.id === id);
   const choice = def?.choices?.[index];
   if (i < 0 || !choice || mailInbox()[i].choice !== null) return null;
+  if (choice.boost && !canAddBoost()) return { queueFull: true, text: BOOST_QUEUE_FULL_TEXT };
   const parts = applyChoice(choice);
   setState('mail', 'inbox', i, { choice: index, read: true });
   log(`📬 ${def.subject}: ${choice.label}${parts.length ? ` – ${parts.join(', ')}` : ''}.`);

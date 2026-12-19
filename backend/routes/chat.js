@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { censorProfanity, censorChatRows } = require('../lib/profanityFilter');
-const { isAdminUser } = require('../lib/admin');
+const { isAdminRow } = require('../lib/admin');
 const { postSystem: postSystemMessage } = require('../lib/chatSystem');
+const { authenticate } = require('../lib/auth');
+const { makeRateLimit } = require('../lib/rateLimit');
 
 const MSG_COOLDOWN_MS = 5000;
 const MAX_MSG_LENGTH = 200;
@@ -16,24 +17,8 @@ const MODERATOR_USERNAMES = new Set(
 );
 const CHAT_CLEAR_MESSAGE = 'Chat wurde geleert.';
 
-// 60 reads/min per IP — stops scraping
-const readBuckets = new Map();
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, r] of readBuckets.entries()) {
-    if (now > r.resetAt) readBuckets.delete(ip);
-  }
-}, 60000).unref();
-function limitChatRead(req, res, next) {
-  const ip = req.ip || 'unknown';
-  const now = Date.now();
-  let r = readBuckets.get(ip);
-  if (!r || now > r.resetAt) r = { count: 0, resetAt: now + 60000 };
-  r.count++;
-  readBuckets.set(ip, r);
-  if (r.count > 60) return res.status(429).json({ error: 'Zu viele Anfragen.' });
-  next();
-}
+// 60 reads/min je Client-IP — stops scraping
+const limitChatRead = makeRateLimit(60, 60 * 1000);
 
 const userLastMessage = new Map();
 
@@ -53,19 +38,10 @@ setInterval(() => {
   );
 }, 60 * 60 * 1000).unref();
 
-function verifyToken(req) {
-  const auth = req.headers.authorization;
-  if (!auth || !auth.startsWith('Bearer ')) return null;
-  const secret = process.env.JWT_SECRET || 'very_secret_key_change_in_production';
-  try {
-    return jwt.verify(auth.slice(7), secret);
-  } catch {
-    return null;
-  }
-}
-
-function isChatModerator(username) {
-  return isAdminUser(username) || MODERATOR_USERNAMES.has(username);
+// Admin = Konto-ID (lib/admin.js). Moderatoren kommen weiter aus MODERATOR_USERNAMES; diese Namen sind bei der
+// Registrierung reserviert (lib/usernamePolicy.js), sodass niemand Fremdes sie belegen kann.
+function isChatModerator(row) {
+  return isAdminRow(row) || MODERATOR_USERNAMES.has(row.username);
 }
 
 // GET /api/chat/messages
@@ -179,13 +155,20 @@ function handleChatCommand(cmd, args, username, isAdmin, isMod, res) {
       const banTarget = banParts[0];
       const banReason = banParts.slice(1).join(' ') || 'Manuell via Chat geflaggt';
       if (!banTarget) return res.status(400).json({ error: 'Username fehlt. Beispiel: /ban User123 Cheating' });
-      if (isAdminUser(banTarget)) return res.status(400).json({ error: 'Admin kann nicht gebannt werden.' });
-      db.run('UPDATE users SET flagged = 1, flag_reason = ? WHERE username = ?', [banReason, banTarget], function(err) {
-        if (err) return res.status(500).json({ error: 'DB-Fehler.' });
-        if (this.changes === 0) return res.status(404).json({ error: `User "${banTarget}" nicht gefunden.` });
-        postSystem(`🚫 ${banTarget} wurde gebannt. Grund: ${banReason}`, (e, id) => {
-          if (e) return res.status(500).json({ error: 'DB-Fehler.' });
-          res.json({ ok: true, command: 'ban', id });
+      db.get('SELECT id, is_admin FROM users WHERE username = ?', [banTarget], (lookupErr, target) => {
+        if (lookupErr) return res.status(500).json({ error: 'DB-Fehler.' });
+        if (!target) return res.status(404).json({ error: `User "${banTarget}" nicht gefunden.` });
+        if (isAdminRow(target)) return res.status(400).json({ error: 'Admin kann nicht gebannt werden.' });
+        // Sperre und Token-Widerruf in einem UPDATE (Fix-Welle 2, Fund 7): alle Sitzungen des Kontos enden sofort
+        db.run(`UPDATE users SET flagged = 1, flag_reason = ?, chat_banned = 1,
+                  token_version = COALESCE(token_version, 0) + 1
+                WHERE id = ? AND is_admin = 0`, [banReason, target.id], function(err) {
+          if (err) return res.status(500).json({ error: 'DB-Fehler.' });
+          if (this.changes === 0) return res.status(404).json({ error: `User "${banTarget}" nicht gefunden.` });
+          postSystem(`🚫 ${banTarget} wurde gebannt. Grund: ${banReason}`, (e, id) => {
+            if (e) return res.status(500).json({ error: 'DB-Fehler.' });
+            res.json({ ok: true, command: 'ban', id });
+          });
         });
       });
       break;
@@ -194,7 +177,7 @@ function handleChatCommand(cmd, args, username, isAdmin, isMod, res) {
       if (!isAdmin) return res.status(403).json({ error: 'Kein Zugriff. (nur Admin)' });
       const unbanTarget = args.split(/\s+/)[0];
       if (!unbanTarget) return res.status(400).json({ error: 'Username fehlt. Beispiel: /unban User123' });
-      db.run('UPDATE users SET flagged = 0, flag_reason = "" WHERE username = ?', [unbanTarget], function(err) {
+      db.run("UPDATE users SET flagged = 0, flag_reason = '', chat_banned = 0 WHERE username = ?", [unbanTarget], function(err) {
         if (err) return res.status(500).json({ error: 'DB-Fehler.' });
         if (this.changes === 0) return res.status(404).json({ error: `User "${unbanTarget}" nicht gefunden.` });
         postSystem(`✅ ${unbanTarget} wurde entbannt.`, (e, id) => {
@@ -231,8 +214,8 @@ function handleChatCommand(cmd, args, username, isAdmin, isMod, res) {
 }
 
 // POST /api/chat/send
-router.post('/send', (req, res) => {
-  const user = verifyToken(req);
+router.post('/send', async (req, res) => {
+  const user = await authenticate(req);
   if (!user) return res.status(401).json({ error: 'Nicht eingeloggt.' });
 
   const { message } = req.body;
@@ -243,13 +226,26 @@ router.post('/send', (req, res) => {
   const trimmed = message.trim().slice(0, MAX_MSG_LENGTH);
   if (!trimmed) return res.status(400).json({ error: 'Nachricht leer.' });
 
-  db.get('SELECT username FROM users WHERE id = ?', [user.id], (userErr, row) => {
+  db.get('SELECT id, username, chat_banned, is_admin FROM users WHERE id = ?', [user.id], (userErr, row) => {
     if (userErr) return res.status(500).json({ error: 'DB-Fehler.' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
 
     const username = row.username;
-    const isAdmin = isAdminUser(username);
-    const isMod = isChatModerator(username);
+    const isAdmin = isAdminRow(row);
+    const isMod = isChatModerator(row);
+
+    // Gebannte Nutzer schreiben nicht mehr – auch keine Befehle (CT-N7)
+    if (row.chat_banned && !isMod) return res.status(403).json({ error: 'Du bist im Chat gesperrt.' });
+
+    // Cooldown für alles außer Moderatoren, auch für Befehle wie /me (CT-N7)
+    if (!isMod) {
+      const now = Date.now();
+      const lastAt = userLastMessage.get(username) || 0;
+      if (now - lastAt < MSG_COOLDOWN_MS) {
+        return res.status(429).json({ error: 'Zu schnell! Warte kurz.' });
+      }
+      userLastMessage.set(username, now);
+    }
 
     // Parse commands
     const cmdMatch = trimmed.match(/^\/(\w+)(?:\s+([\s\S]*))?$/);
@@ -260,14 +256,6 @@ router.post('/send', (req, res) => {
         username, isAdmin, isMod, res
       );
     }
-
-    // Regular message — apply cooldown
-    const now = Date.now();
-    const lastAt = userLastMessage.get(username) || 0;
-    if (now - lastAt < MSG_COOLDOWN_MS) {
-      return res.status(429).json({ error: 'Zu schnell! Warte kurz.' });
-    }
-    userLastMessage.set(username, now);
 
     const filtered = censorProfanity(trimmed);
     db.run(

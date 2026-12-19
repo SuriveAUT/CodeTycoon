@@ -8,3 +8,10 @@ dev-server.out.log
 dev-server.err.log
 *.md
 scripts
+# Fix-Welle 2: keine Umgebungsdateien und keine lokalen Datenbanken ins Image
+**/.env
+**/.env.*
+**/*.sqlite
+**/*.sqlite-journal
+**/*.sqlite-wal
+**/*.sqlite-shm
