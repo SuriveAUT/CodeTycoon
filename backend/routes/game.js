@@ -5,6 +5,7 @@ const db = require('../db');
 const { isAdminRow } = require('../lib/admin');
 const { validateUsername } = require('../lib/usernamePolicy');
 const { recordWeekly } = require('../lib/community');
+const { setSavedHoldings } = require('../lib/stockMarket');
 const { requireAuth } = require('../lib/auth');
 const { makeRateLimit } = require('../lib/rateLimit');
 const { validateSave, sanitizeSave } = require('../lib/saveValidation');
@@ -141,6 +142,8 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
           message: 'Game saved successfully',
           account: { username: row.username, flagged: Boolean(newFlagged), flagReason: newReason || '', isAdmin: Boolean(req.user.isAdmin) }
         });
+        // Börsen-Depot für die Verkaufsprüfung (lib/stockMarket.js, Fund 9) auf den gespeicherten Stand setzen
+        setSavedHoldings(userId, gameData.stocks);
         // Wochenwertung fortschreiben (lib/community.js) – nach der Antwort, ein Fehler hier kostet keinen Save
         recordWeekly(userId, gameData, serverNow).catch(e => console.error('[Woche] recordWeekly:', e.message));
       }

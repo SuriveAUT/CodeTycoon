@@ -48,7 +48,7 @@ import {
   ACHIEVEMENTS, CHRONICLE_UPGRADES, PRESTIGE_MILESTONES
 } from '../data/misc.js';
 import { CHIPS, getChip } from '../data/chips.js';
-import { STOCKS, BROKER_FEE, getStockPrice, rawStockPrice, getOwnedShares, portfolioValue, totalDividendBonus, dividendBonus, sharesToCap, timeUntilNextPriceUpdate, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS } from '../engine/stocks.js';
+import { STOCKS, BROKER_FEE, getStockPrice, rawStockPrice, getOwnedShares, portfolioValue, totalDividendBonus, dividendBonus, sharesToCap, timeUntilNextPriceUpdate, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, MAX_SHARES_PER_TRADE } from '../engine/stocks.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
 import { fmt, fmtSec, fmtRate, clamp } from '../lib/format.js';
 import { getIcon, resIcon, CATEGORY_ICONS } from '../lib/icons.js';
@@ -1352,13 +1352,15 @@ function renderStockCard(stock) {
     points = history.map((v, i) => `${((i / (history.length - 1)) * 100).toFixed(1)},${(30 - ((v - min) / range) * 26).toFixed(1)}`).join(' ');
   }
   const color = trend === 'up' ? 'var(--good)' : trend === 'down' ? 'var(--bad)' : 'var(--muted)';
-  const maxBuy = price > 0 ? Math.floor(cash / price) : 0;
+  // Max/Alle im Server-Limit je Trade (Fund 9), sonst zählt der Server den Trade nicht
+  const maxBuy = price > 0 ? Math.min(MAX_SHARES_PER_TRADE, Math.floor(cash / price)) : 0;
+  const sellAll = Math.min(MAX_SHARES_PER_TRADE, owned);
   const sellPrice = price * (1 - BROKER_FEE);
   const mktBtn = (kind, shares, label, sub, enabled) => `<button class="mkt-btn ${kind}" data-action="${kind}-stock" data-id="${stock.id}" data-shares="${shares}" ${enabled ? '' : 'disabled'}>${label}<small>${sub}</small></button>`;
   const buy = [1, 10, 100].map(n => mktBtn('buy', n, `+${n}`, fmt(n * price), cash >= n * price)).join('')
     + mktBtn('buy', maxBuy, 'Max', fmt(maxBuy), maxBuy > 0);
   const sell = [1, 10, 100].map(n => mktBtn('sell', n, `−${n}`, fmt(n * sellPrice), owned >= n)).join('')
-    + mktBtn('sell', owned, 'Alle', fmt(owned * sellPrice), owned > 0);
+    + mktBtn('sell', sellAll, sellAll < owned ? 'Max' : 'Alle', fmt(sellAll * sellPrice), sellAll > 0);
   const pct = prevRaw ? ((raw / prevRaw - 1) * 100).toFixed(1) : '0.0';
   const dividend = dividendBonus(stock.id);
   const toCap = sharesToCap(stock.id);

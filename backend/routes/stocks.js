@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { optionalAuth } = require('../lib/auth');
-const { getState, recordTrade, isValidStockId, isValidShares, MAX_SHARES_PER_TRADE } = require('../lib/stockMarket');
+const db = require('../db');
+const { getState, recordUserTrade, setSavedHoldings, hasSavedHoldings, isValidStockId, isValidShares, MAX_SHARES_PER_TRADE } = require('../lib/stockMarket');
 const { makeRateLimit } = require('../lib/rateLimit');
 
 const limitPrices = makeRateLimit(60, 60 * 1000);  // 60 reads/min (polling)
@@ -28,8 +29,26 @@ router.post('/trade', optionalAuth, limitTrade, (req, res) => {
     return res.status(400).json({ error: 'direction muss "buy" oder "sell" sein.' });
   }
 
-  recordTrade(stockId, shares, direction);
-  res.json({ ok: true });
+  // Depot aus dem gespeicherten Spielstand einmal laden (danach Cache + Trades seit dem Save, lib/stockMarket.js)
+  const userId = req.user.id;
+  const ensureHoldings = hasSavedHoldings(userId)
+    ? Promise.resolve()
+    : new Promise((resolve, reject) => {
+      db.get('SELECT game_save FROM users WHERE id = ?', [userId], (err, row) => {
+        if (err) return reject(err);
+        let stocks = null;
+        try { stocks = row && row.game_save ? JSON.parse(row.game_save).stocks : null; } catch { stocks = null; }
+        // Nur setzen, wenn inzwischen kein neuerer Save das Depot übernommen hat
+        if (!hasSavedHoldings(userId)) setSavedHoldings(userId, stocks);
+        resolve();
+      });
+    });
+
+  ensureHoldings.then(() => {
+    const result = recordUserTrade(userId, stockId, shares, direction);
+    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    res.json({ ok: true });
+  }, () => res.status(500).json({ error: 'Database error' }));
 });
 
 module.exports = router;

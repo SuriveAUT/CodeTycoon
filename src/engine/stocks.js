@@ -2,9 +2,15 @@
 import { state, setState } from '../store/gameState.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
 
-import { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, dividendBonusForShares } from '../data/stocks.js';
+import { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, MAX_SHARES_PER_TRADE, dividendBonusForShares } from '../data/stocks.js';
 import { TECHS } from '../data/techs.js';
-export { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS };
+export { STOCKS, DIVIDEND_PER_SHARE, MAX_DIVIDEND_BONUS, MAX_SHARES_PER_TRADE };
+
+// Ganze Stückzahl im Server-Limit (data-shares aus dem DOM ist nicht vertrauenswürdig)
+function clampShares(shares) {
+  const n = Math.floor(Number(shares));
+  return Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_SHARES_PER_TRADE) : 0;
+}
 
 // Kurse skalieren mit der höchsten gelernten Tech-Stufe des Runs, damit der Dividenden-Cap mitten in jeder
 // Stufe etwa 30 Minuten Revenue kostet (kalibriert mit npm run sim). Der Server liefert Kurse auf Basisniveau.
@@ -73,8 +79,9 @@ export function getOwnedShares(stockId) {
   return state.stocks?.[stockId] || 0;
 }
 
-export function buyStock(stockId, shares) {
+export function buyStock(stockId, rawShares) {
   const stock = STOCKS.find(s => s.id === stockId);
+  const shares = clampShares(rawShares);
   if (!stock || shares <= 0) return false;
   const price = getStockPrice(stockId);
   const totalCost = price * shares;
@@ -91,7 +98,7 @@ export function sellStock(stockId, shares) {
   const stock = STOCKS.find(s => s.id === stockId);
   if (!stock) return false;
   const owned = getOwnedShares(stockId);
-  const toSell = Math.min(shares, owned);
+  const toSell = Math.min(clampShares(shares), owned);
   if (toSell <= 0) return false;
   const price = getStockPrice(stockId);
   const revenue = price * toSell * (1 - BROKER_FEE);

@@ -2,6 +2,9 @@
 // Dividende: jede Aktie erhöht die Produktion ihrer Ressource um DIVIDEND_PER_SHARE (Anteil), gedeckelt.
 export const DIVIDEND_PER_SHARE = 0.0001; // +0,01% je Aktie
 export const MAX_DIVIDEND_BONUS = 0.5;    // max. +50% je Ressource
+// Höchstens so viele Aktien je Trade (Max/Alle) – gleich dem Server-Limit je Nutzer und Tick
+// (backend/lib/stockMarket.js MAX_SHARES_PER_TRADE / MAX_USER_SHARES_PER_TICK, Fix-Welle 2 Fund 9)
+export const MAX_SHARES_PER_TRADE = 100_000;
 
 export function dividendBonusForShares(shares) {
   return Math.min(MAX_DIVIDEND_BONUS, (shares || 0) * DIVIDEND_PER_SHARE);

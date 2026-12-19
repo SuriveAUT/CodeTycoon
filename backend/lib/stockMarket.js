@@ -16,8 +16,13 @@ const STOCK_BY_ID = new Map(STOCKS.map(s => [s.id, s]));
 
 // Handelsgrenzen (CT-N3): positive ganze Zahl je Trade, gedeckeltes Volumen je Aktie und Tick, damit buyVol/sellVol
 // endlich bleiben (Infinity → pressure = NaN → Kurs dauerhaft NaN).
-const MAX_SHARES_PER_TRADE = 1_000_000;
+// Fix-Welle 2, Fund 9: Je Nutzer, Aktie und Tick zählen höchstens MAX_USER_SHARES_PER_TICK Stück (Kauf + Verkauf),
+// damit ein Account mit 120 Trades/min den gemeinsamen Kurs nicht allein treibt. Der Dividenden-Cap liegt bei
+// 5.000 Aktien – normales Spiel erreicht die Grenze nie. Client-Max/Alle (src/data/stocks.js) nutzt dieselbe Zahl.
+const MAX_SHARES_PER_TRADE = 100_000;
+const MAX_USER_SHARES_PER_TICK = 100_000;
 const MAX_VOLUME_PER_TICK = 1e12;
+const USER_BOOK_IDLE_MS = 60 * 60 * 1000;
 
 const UPDATE_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 const HISTORY_EVERY_TICKS = 6;             // one history point per 30 minutes …
@@ -110,6 +115,7 @@ function runTick() {
       [price, JSON.stringify(history), now, stock.id]
     );
   });
+  resetUserTickVolumes(now);
   console.log('[Börse] Kurse aktualisiert:', new Date().toISOString());
 }
 
@@ -200,8 +206,76 @@ function recordTrade(stockId, shares, direction) {
   return false;
 }
 
+// ── Je-Nutzer-Buchführung (Fund 9) ──────────────────────────────────────────
+// base: Depot aus dem letzten gespeicherten Spielstand (null = noch nicht geladen); delta: Trades seit diesem Save;
+// tick: gehandelte Stück je Aktie im laufenden Tick. Nur im Speicher – nach einem Neustart gilt wieder der Save.
+const userBook = new Map();
+
+function userEntry(userId) {
+  let entry = userBook.get(userId);
+  if (!entry) {
+    entry = { base: null, delta: Object.create(null), tick: Object.create(null), lastUsed: Date.now() };
+    userBook.set(userId, entry);
+  }
+  return entry;
+}
+
+function cleanHoldings(stocks) {
+  const out = Object.create(null);
+  if (!stocks || typeof stocks !== 'object') return out;
+  for (const stock of STOCKS) {
+    const n = stocks[stock.id];
+    if (typeof n === 'number' && Number.isFinite(n) && n > 0) out[stock.id] = Math.floor(n);
+  }
+  return out;
+}
+
+// Nach jedem angenommenen Save (routes/game.js): Depot übernehmen, Trades seit dem Save verwerfen
+function setSavedHoldings(userId, stocks) {
+  const entry = userEntry(userId);
+  entry.base = cleanHoldings(stocks);
+  entry.delta = Object.create(null);
+}
+
+function hasSavedHoldings(userId) {
+  return Boolean(userBook.get(userId)?.base);
+}
+
+function ownedShares(userId, stockId) {
+  const entry = userBook.get(userId);
+  if (!entry || !entry.base) return 0;
+  return (entry.base[stockId] || 0) + (entry.delta[stockId] || 0);
+}
+
+// Prüft Tick-Limit und Depot und zählt den Trade. { ok } oder { ok: false, status, error }
+function recordUserTrade(userId, stockId, shares, direction) {
+  if (!isValidStockId(stockId) || !isValidShares(shares)) return { ok: false, status: 400, error: 'Ungültiger Trade.' };
+  const entry = userEntry(userId);
+  entry.lastUsed = Date.now();
+  const used = entry.tick[stockId] || 0;
+  if (used + shares > MAX_USER_SHARES_PER_TICK) {
+    return { ok: false, status: 429, error: `Handelslimit erreicht: höchstens ${MAX_USER_SHARES_PER_TICK} Aktien je Kurs-Tick.` };
+  }
+  if (direction === 'sell' && shares > ownedShares(userId, stockId)) {
+    return { ok: false, status: 400, error: 'Nicht genug Aktien im Depot.' };
+  }
+  if (!recordTrade(stockId, shares, direction)) return { ok: false, status: 503, error: 'Börse nicht bereit.' };
+  entry.tick[stockId] = used + shares;
+  entry.delta[stockId] = (entry.delta[stockId] || 0) + (direction === 'buy' ? shares : -shares);
+  return { ok: true };
+}
+
+function resetUserTickVolumes(now = Date.now()) {
+  for (const [userId, entry] of userBook) {
+    if (now - entry.lastUsed > USER_BOOK_IDLE_MS) userBook.delete(userId);
+    else entry.tick = Object.create(null);
+  }
+}
+
 module.exports = {
   initMarket, getState, recordTrade, isValidStockId, isValidShares, nextPrice, repairEntry,
-  STOCKS, MAX_SHARES_PER_TRADE, MAX_VOLUME_PER_TICK,
+  recordUserTrade, setSavedHoldings, hasSavedHoldings, resetUserTickVolumes, runTick,
+  STOCKS, MAX_SHARES_PER_TRADE, MAX_USER_SHARES_PER_TICK, MAX_VOLUME_PER_TICK,
+  _userBook: userBook,
   _cache: cache,
 };
