@@ -1,14 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { isAdminUser } = require('../lib/admin');
 const { recordWeekly } = require('../lib/community');
-
-function getJwtSecret() {
-  return process.env.JWT_SECRET || 'very_secret_key_change_in_production';
-}
+const { requireAuth } = require('../lib/auth');
+const { makeRateLimit } = require('../lib/rateLimit');
 
 const MAX_SAVE_BYTES = 1.5 * 1024 * 1024;
 
@@ -106,30 +103,6 @@ function validateUsername(username) {
   return null;
 }
 
-// ── Generic IP rate limiter ────────────────────────────────────────────────
-function makeRateLimit(maxReqs, windowMs) {
-  const buckets = new Map();
-  setInterval(() => {
-    const now = Date.now();
-    for (const [ip, r] of buckets.entries()) {
-      if (now > r.resetAt) buckets.delete(ip);
-    }
-  }, windowMs).unref();
-  return (req, res, next) => {
-    const ip = req.ip || req.connection?.remoteAddress || 'unknown';
-    const now = Date.now();
-    let r = buckets.get(ip);
-    if (!r || now > r.resetAt) r = { count: 0, resetAt: now + windowMs };
-    r.count++;
-    buckets.set(ip, r);
-    if (r.count > maxReqs) {
-      res.setHeader('Retry-After', Math.ceil((r.resetAt - now) / 1000));
-      return res.status(429).json({ error: 'Zu viele Anfragen. Kurz warten.' });
-    }
-    next();
-  };
-}
-
 // Per-user save cooldown (8s)
 const saveLastAt = new Map();
 setInterval(() => {
@@ -141,16 +114,7 @@ const limitPublic = makeRateLimit(30, 60 * 1000);
 const limitSave   = makeRateLimit(20, 60 * 1000);
 
 // ── Auth ───────────────────────────────────────────────────────────────────
-const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Nicht authentifiziert.' });
-  jwt.verify(token, getJwtSecret(), (err, user) => {
-    if (err) return res.status(403).json({ error: 'Token ungültig.' });
-    req.user = user;
-    next();
-  });
-};
+const authenticateToken = requireAuth;
 
 const requireAdmin = (req, res, next) => {
   if (!req.user || !isAdminUser(req.user.username)) {

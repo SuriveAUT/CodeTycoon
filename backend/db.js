@@ -1,7 +1,8 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
-const dbPath = path.resolve(__dirname, 'database.sqlite');
+// DB_PATH: eigene Datei (z. B. für Tests); Standard backend/database.sqlite
+const dbPath = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.resolve(__dirname, 'database.sqlite');
 
 // db.ready erfüllt sich, sobald alle Tabellen und Spalten angelegt sind. Die Statements laufen serialisiert,
 // damit ALTER TABLE nie vor CREATE TABLE ausgeführt wird (früher der Startup-Race bei einer neuen DB).

@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { isAdminUser } = require('../lib/admin');
+const { signToken } = require('../lib/auth');
 
 // In-memory rate limiter: max 10 auth attempts per 15 minutes per IP
 const authAttempts = new Map();
@@ -34,19 +34,6 @@ setInterval(() => {
     if (now > record.resetAt) authAttempts.delete(ip);
   }
 }, 30 * 60 * 1000).unref();
-
-function getJwtSecret() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret || secret === 'very_secret_key_change_in_production') {
-    if (process.env.NODE_ENV === 'production') {
-      console.error('FATAL: JWT_SECRET env var must be set in production. Shutting down.');
-      process.exit(1);
-    }
-    console.warn('WARNING: Using default JWT_SECRET. Set JWT_SECRET env var before going live.');
-    return 'very_secret_key_change_in_production';
-  }
-  return secret;
-}
 
 const RESERVED_USERNAMES = new Set([
   'admin',
@@ -186,11 +173,7 @@ router.post('/login', rateLimitAuth, (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(401).json({ error: 'Ungültige Anmeldedaten.' });
 
-    const token = jwt.sign(
-      { id: user.id, username: user.username },
-      getJwtSecret(),
-      { expiresIn: '7d' }
-    );
+    const token = signToken(user);
 
     res.json({
       message: 'Login erfolgreich.',

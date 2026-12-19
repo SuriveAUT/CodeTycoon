@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { censorProfanity, censorChatRows } = require('../lib/profanityFilter');
 const { isAdminUser } = require('../lib/admin');
 const { postSystem: postSystemMessage } = require('../lib/chatSystem');
+const { verifyToken } = require('../lib/auth');
 
 const MSG_COOLDOWN_MS = 5000;
 const MAX_MSG_LENGTH = 200;
@@ -52,17 +52,6 @@ setInterval(() => {
     (err) => { if (err) console.error('Chat cleanup error:', err.message); }
   );
 }, 60 * 60 * 1000).unref();
-
-function verifyToken(req) {
-  const auth = req.headers.authorization;
-  if (!auth || !auth.startsWith('Bearer ')) return null;
-  const secret = process.env.JWT_SECRET || 'very_secret_key_change_in_production';
-  try {
-    return jwt.verify(auth.slice(7), secret);
-  } catch {
-    return null;
-  }
-}
 
 function isChatModerator(username) {
   return isAdminUser(username) || MODERATOR_USERNAMES.has(username);
