@@ -203,7 +203,12 @@ docker run -p 3005:3005 -e JWT_SECRET="$(openssl rand -hex 32)" -e TRUST_PROXY=1
   -v codetycoon-data:/app/data codetycoon
 ```
 
-**Ohne `JWT_SECRET` (mindestens 32 Zeichen) startet der Server nicht** – außer mit `NODE_ENV=development`. Den Wert
+Der Container läuft als Benutzer `node` (UID 1000), nicht als root. Die SQLite-Datei liegt unter
+`/app/data/database.sqlite` (`DB_PATH`), `/app/data` ist ein Volume. **Beim Update von einem älteren Image:** Wer die
+DB bisher unter `/app/backend/database.sqlite` eingebunden hat, verschiebt sie in das Volume nach `/app/data/` (oder
+setzt `DB_PATH` auf den alten Ort) und gibt dem Verzeichnis UID 1000 Schreibrechte, z. B. `chown -R 1000:1000 <pfad>`.
+
+**Ohne `JWT_SECRET` (mindestens 32 Zeichen, nicht trivial, ohne Leerraum am Rand) startet der Server nicht** – außer mit `NODE_ENV=development`. Den Wert
 dauerhaft setzen (z. B. in der Deploy-Umgebung); ein neuer Wert meldet alle Spieler ab.
 
 ### Betrieb: Reverse-Proxy (`TRUST_PROXY`)
@@ -251,7 +256,7 @@ Abmelden (`POST /api/auth/logout`) und `/ban` beenden alle Sitzungen des Kontos 
 | `TRUST_PROXY` | aus | Anzahl Reverse-Proxies vor der App (1–10) oder Adressliste wie `loopback, 10.0.0.0/8`; hinter einem Proxy `1` setzen; `true`/ungültig bricht den Start ab |
 | `CSP_MODE` | `enforce` | Content-Security-Policy: `enforce`, `report-only` (Notfall) oder `off` |
 | `CSP_CONNECT_SRC` | — | Zusätzliche `connect-src`-Ziele, z. B. eine externe API aus `VITE_API_BASE_URL` |
-| `DB_PATH` | `backend/database.sqlite` | Pfad der SQLite-Datei |
+| `DB_PATH` | `backend/database.sqlite` (Docker: `/app/data/database.sqlite`) | Pfad der SQLite-Datei |
 | `PORT` | `3005` | Backend-Port |
 | `ADMIN_USER_ID` | — | Konto-ID mit Admin-Rechten (Alternative zu `provision-admin.js`); ohne beides gibt es keinen Admin |
 | `ADMIN_USERNAME` | — | Nur noch reservierter Name (nicht registrierbar), verleiht keine Rechte |
