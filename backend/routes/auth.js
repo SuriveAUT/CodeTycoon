@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { isAdminUser } = require('../lib/admin');
-const { signToken } = require('../lib/auth');
+const { isAdminRow } = require('../lib/admin');
+const { signToken, requireAuth } = require('../lib/auth');
+const { validateUsernamePolicy } = require('../lib/usernamePolicy');
 
 const { makeRateLimit } = require('../lib/rateLimit');
 
@@ -21,91 +22,6 @@ const usernameKey = (req) => {
 const rateLimitAuthUser = makeRateLimit(20, RATE_WINDOW_MS, usernameKey, AUTH_MSG);
 // Höchstens 20 neue Accounts je Client-IP und Tag (CT-N9; großzügig für Schulen/NAT)
 const rateLimitRegisterDaily = makeRateLimit(20, 24 * 60 * 60 * 1000, undefined, 'Zu viele neue Accounts von dieser Adresse. Bitte morgen erneut versuchen.');
-
-const RESERVED_USERNAMES = new Set([
-  'admin',
-  'administrator',
-  'moderator',
-  'mod',
-  'support',
-  'system',
-  'root',
-  'owner',
-  'staff',
-  'devtycoon',
-  'codetyc',
-  'astraforge',
-  'dominik'
-]);
-
-const BLOCKED_USERNAME_KEYWORDS = [
-  'hitler',
-  'nazi',
-  'nsdap',
-  'kkk',
-  'terror',
-  'isis',
-  'rape',
-  'rapist',
-  'pedo',
-  'paedo',
-  'pedophile',
-  'pedophil',
-  'childporn',
-  'porn',
-  'sex',
-  'fuck',
-  'shit',
-  'bitch',
-  'bastard',
-  'cunt',
-  'asshole',
-  'whore',
-  'slut',
-  'arsch',
-  'scheisse',
-  'scheiße',
-  'fick',
-  'fotze',
-  'hure',
-  'wichser',
-  'spast',
-  'hurensohn',
-  'kanake',
-  'nigger',
-  'nigga',
-  'faggot',
-  'retard',
-  'suicide',
-  'murder'
-];
-
-function normalizeUsernameForPolicy(username) {
-  return username
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ß/g, 'ss')
-    .replace(/[@]/g, 'a')
-    .replace(/[4]/g, 'a')
-    .replace(/[3]/g, 'e')
-    .replace(/[1!|]/g, 'i')
-    .replace(/[0]/g, 'o')
-    .replace(/[5$]/g, 's')
-    .replace(/[7]/g, 't')
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function validateUsernamePolicy(username) {
-  const normalized = normalizeUsernameForPolicy(username);
-  if (RESERVED_USERNAMES.has(normalized)) {
-    return 'Dieser Name ist reserviert.';
-  }
-  if (BLOCKED_USERNAME_KEYWORDS.some((word) => normalized.includes(normalizeUsernameForPolicy(word)))) {
-    return 'Dieser Name ist nicht erlaubt.';
-  }
-  return null;
-}
 
 router.post('/register', rateLimitAuth, rateLimitRegisterDaily, async (req, res) => {
   const { username, password } = req.body;
@@ -167,8 +83,17 @@ router.post('/login', rateLimitAuth, rateLimitAuthUser, (req, res) => {
       token,
       userId: user.id,
       username: user.username,
-      account: { flagged: Boolean(user.flagged), flagReason: user.flag_reason || '', isAdmin: isAdminUser(user.username) }
+      account: { flagged: Boolean(user.flagged), flagReason: user.flag_reason || '', isAdmin: isAdminRow(user) }
     });
+  });
+});
+
+// Abmelden widerruft serverseitig alle Tokens dieses Kontos (token_version + 1, atomar in einem UPDATE).
+// Fix-Welle 2, Fund 7: Ein abgegriffenes Token gilt nach dem Logout nicht mehr bis zum Ablauf weiter.
+router.post('/logout', requireAuth, (req, res) => {
+  db.run('UPDATE users SET token_version = COALESCE(token_version, 0) + 1 WHERE id = ?', [req.user.id], function (err) {
+    if (err) return res.status(500).json({ error: 'Database error' });
+    res.json({ ok: true });
   });
 });
 

@@ -75,11 +75,15 @@ export const AstraforgeAPI = {
             }
 
             if (!response.ok) {
-                if (response.status === 401 || response.status === 403) {
-                    // Keep local session in sync with backend auth state.
+                // Nur 401 heißt "Sitzung ungültig" (abgelaufen, widerrufen, Konto weg) -> lokal abmelden.
+                // 403 heißt "angemeldet, aber nicht erlaubt" (z. B. Chat-Sperre, Admin-Route): Fehler zeigen,
+                // Sitzung behalten (Fix-Welle 2, Fund 6).
+                if (response.status === 401 && this.token) {
                     this.logout();
                 }
-                throw new Error(data.error || 'API Request failed');
+                const error = new Error(data.error || 'API Request failed');
+                error.status = response.status;
+                throw error;
             }
             return data;
         } catch (err) {
@@ -105,7 +109,19 @@ export const AstraforgeAPI = {
         return data;
     },
 
-    // User Logout
+    // Serverseitig abmelden: erhöht token_version, alle Tokens dieses Kontos werden ungültig (Fund 7).
+    // Best effort – ohne Netz bleibt nur das lokale Abmelden; das Token läuft dann regulär ab.
+    async revokeSession() {
+        if (!this.token) return false;
+        try {
+            await this._request('/auth/logout', 'POST');
+            return true;
+        } catch {
+            return false;
+        }
+    },
+
+    // User Logout (lokal)
     logout() {
         this.token = null;
         this.username = null;
@@ -155,8 +171,8 @@ export const AstraforgeAPI = {
     },
 
     // Paket buchen. Wirft nie: { status, data } – 200 gebucht, 4xx mit data.refund abgelehnt (Kosten erstatten),
-    // 0/5xx/429 ohne refund → später mit derselben requestId erneut. Eigener Aufruf, weil _request bei 403
-    // ausloggt, geflaggte Accounts hier aber 403 bekommen.
+    // 0/5xx/429 ohne refund → später mit derselben requestId erneut. Eigener Aufruf mit eigener Fehlerauswertung
+    // (geflaggte Accounts bekommen hier 403 und bleiben angemeldet).
     async contribute(body) {
         const headers = { 'Content-Type': 'application/json' };
         if (this.token) headers['Authorization'] = `Bearer ${this.token}`;

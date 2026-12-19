@@ -10,10 +10,13 @@
 // Ersatzschlüssel gibt es nicht mehr.
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const { isAdminRow } = require('./admin');
 
 const MIN_SECRET_LENGTH = 32;
 const ALGORITHM = 'HS256';
 const TOKEN_TTL = '7d';
+// Admin-Tokens leben kürzer (Fix-Welle 2, Fund 7): ein abgegriffenes Admin-Token ist höchstens einen halben Tag nutzbar
+const ADMIN_TOKEN_TTL = '12h';
 // Früher im Code stehende bzw. dokumentierte Platzhalter – nie als echter Schlüssel akzeptieren
 const KNOWN_PLACEHOLDERS = new Set(['very_secret_key_change_in_production', 'change_me']);
 const DEV_ENVS = new Set(['development', 'test']);
@@ -60,7 +63,8 @@ function assertJwtSecret() {
 
 function signToken(user) {
   const tv = Number.isSafeInteger(user.token_version) ? user.token_version : 0;
-  return jwt.sign({ id: user.id, username: user.username, tv }, getJwtSecret(), { algorithm: ALGORITHM, expiresIn: TOKEN_TTL });
+  const expiresIn = isAdminRow(user) ? ADMIN_TOKEN_TTL : TOKEN_TTL;
+  return jwt.sign({ id: user.id, username: user.username, tv }, getJwtSecret(), { algorithm: ALGORITHM, expiresIn });
 }
 
 function bearerToken(req) {
@@ -82,25 +86,28 @@ function verifyToken(req) {
   }
 }
 
-// Nutzer zum Token aus der DB: { id, username } oder null (Token ungültig, Account weg, Version veraltet)
+// Nutzer zum Token aus der DB: { id, username, isAdmin } oder null (Token ungültig, Account weg, Version veraltet).
+// isAdmin kommt aus users.is_admin / ADMIN_USER_ID (lib/admin.js), nie aus dem Token oder dem Namen.
 function authenticate(req) {
   const payload = verifyToken(req);
   if (!payload) return Promise.resolve(null);
   const db = require('../db'); // erst hier laden: Tests der Schlüssel-Logik sollen keine DB öffnen
   return new Promise((resolve) => {
-    db.get('SELECT id, username, token_version FROM users WHERE id = ?', [payload.id], (err, row) => {
+    db.get('SELECT id, username, token_version, is_admin FROM users WHERE id = ?', [payload.id], (err, row) => {
       if (err || !row) return resolve(null);
       if ((Number(payload.tv) || 0) !== (row.token_version || 0)) return resolve(null);
-      resolve({ id: row.id, username: row.username });
+      resolve({ id: row.id, username: row.username, isAdmin: isAdminRow(row) });
     });
   });
 }
 
-// Nur mit gültigem Token: 401 ohne Token, 403 bei ungültigem
+// Nur mit gültigem Token. 401 = keine gültige Sitzung (fehlt, abgelaufen, widerrufen) -> Client meldet ab.
+// 403 bleibt für "angemeldet, aber nicht erlaubt" (Admin-Routen, Chat-Sperre) und führt nicht zum Logout
+// (Fix-Welle 2, Fund 6).
 function requireAuth(req, res, next) {
   if (!bearerToken(req)) return res.status(401).json({ error: 'Nicht authentifiziert.' });
   authenticate(req).then((user) => {
-    if (!user) return res.status(403).json({ error: 'Token ungültig.' });
+    if (!user) return res.status(401).json({ error: 'Sitzung ungültig oder abgelaufen.' });
     req.user = user;
     next();
   }, next);
@@ -118,6 +125,8 @@ function _resetForTests() {
 
 module.exports = {
   MIN_SECRET_LENGTH,
+  TOKEN_TTL,
+  ADMIN_TOKEN_TTL,
   resolveJwtSecret,
   getJwtSecret,
   assertJwtSecret,

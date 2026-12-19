@@ -69,14 +69,14 @@ test('mit dem alten Default signierte Tokens werden abgewiesen (Admin-Fälschung
   try {
     const forged = jwt.sign({ id: 1, username: 'TestAdmin' }, OLD_DEFAULT);
     const r = await ctx.api('GET', '/api/game/admin/flagged', { token: forged });
-    assert.equal(r.status, 403);
+    assert.equal(r.status, 401);
     const chat = await ctx.api('POST', '/api/chat/send', { token: forged, body: { message: 'hi' } });
     assert.equal(chat.status, 401);
     const trade = await ctx.api('POST', '/api/stocks/trade', { token: forged, body: { stockId: 'stk_scrap', shares: 1, direction: 'buy' } });
     assert.equal(trade.status, 401);
     // alg=none wird ebenfalls abgewiesen
     const none = jwt.sign({ id: 1, username: 'TestAdmin' }, null, { algorithm: 'none' });
-    assert.equal((await ctx.api('GET', '/api/game/status', { token: none })).status, 403);
+    assert.equal((await ctx.api('GET', '/api/game/status', { token: none })).status, 401);
   } finally {
     await ctx.close();
   }

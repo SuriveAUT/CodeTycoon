@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { censorProfanity, censorChatRows } = require('../lib/profanityFilter');
-const { isAdminUser } = require('../lib/admin');
+const { isAdminRow } = require('../lib/admin');
 const { postSystem: postSystemMessage } = require('../lib/chatSystem');
 const { authenticate } = require('../lib/auth');
 const { makeRateLimit } = require('../lib/rateLimit');
@@ -38,8 +38,10 @@ setInterval(() => {
   );
 }, 60 * 60 * 1000).unref();
 
-function isChatModerator(username) {
-  return isAdminUser(username) || MODERATOR_USERNAMES.has(username);
+// Admin = Konto-ID (lib/admin.js). Moderatoren kommen weiter aus MODERATOR_USERNAMES; diese Namen sind bei der
+// Registrierung reserviert (lib/usernamePolicy.js), sodass niemand Fremdes sie belegen kann.
+function isChatModerator(row) {
+  return isAdminRow(row) || MODERATOR_USERNAMES.has(row.username);
 }
 
 // GET /api/chat/messages
@@ -153,13 +155,20 @@ function handleChatCommand(cmd, args, username, isAdmin, isMod, res) {
       const banTarget = banParts[0];
       const banReason = banParts.slice(1).join(' ') || 'Manuell via Chat geflaggt';
       if (!banTarget) return res.status(400).json({ error: 'Username fehlt. Beispiel: /ban User123 Cheating' });
-      if (isAdminUser(banTarget)) return res.status(400).json({ error: 'Admin kann nicht gebannt werden.' });
-      db.run('UPDATE users SET flagged = 1, flag_reason = ?, chat_banned = 1 WHERE username = ?', [banReason, banTarget], function(err) {
-        if (err) return res.status(500).json({ error: 'DB-Fehler.' });
-        if (this.changes === 0) return res.status(404).json({ error: `User "${banTarget}" nicht gefunden.` });
-        postSystem(`🚫 ${banTarget} wurde gebannt. Grund: ${banReason}`, (e, id) => {
-          if (e) return res.status(500).json({ error: 'DB-Fehler.' });
-          res.json({ ok: true, command: 'ban', id });
+      db.get('SELECT id, is_admin FROM users WHERE username = ?', [banTarget], (lookupErr, target) => {
+        if (lookupErr) return res.status(500).json({ error: 'DB-Fehler.' });
+        if (!target) return res.status(404).json({ error: `User "${banTarget}" nicht gefunden.` });
+        if (isAdminRow(target)) return res.status(400).json({ error: 'Admin kann nicht gebannt werden.' });
+        // Sperre und Token-Widerruf in einem UPDATE (Fix-Welle 2, Fund 7): alle Sitzungen des Kontos enden sofort
+        db.run(`UPDATE users SET flagged = 1, flag_reason = ?, chat_banned = 1,
+                  token_version = COALESCE(token_version, 0) + 1
+                WHERE id = ? AND is_admin = 0`, [banReason, target.id], function(err) {
+          if (err) return res.status(500).json({ error: 'DB-Fehler.' });
+          if (this.changes === 0) return res.status(404).json({ error: `User "${banTarget}" nicht gefunden.` });
+          postSystem(`🚫 ${banTarget} wurde gebannt. Grund: ${banReason}`, (e, id) => {
+            if (e) return res.status(500).json({ error: 'DB-Fehler.' });
+            res.json({ ok: true, command: 'ban', id });
+          });
         });
       });
       break;
@@ -217,13 +226,13 @@ router.post('/send', async (req, res) => {
   const trimmed = message.trim().slice(0, MAX_MSG_LENGTH);
   if (!trimmed) return res.status(400).json({ error: 'Nachricht leer.' });
 
-  db.get('SELECT username, chat_banned FROM users WHERE id = ?', [user.id], (userErr, row) => {
+  db.get('SELECT id, username, chat_banned, is_admin FROM users WHERE id = ?', [user.id], (userErr, row) => {
     if (userErr) return res.status(500).json({ error: 'DB-Fehler.' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
 
     const username = row.username;
-    const isAdmin = isAdminUser(username);
-    const isMod = isChatModerator(username);
+    const isAdmin = isAdminRow(row);
+    const isMod = isChatModerator(row);
 
     // Gebannte Nutzer schreiben nicht mehr – auch keine Befehle (CT-N7)
     if (row.chat_banned && !isMod) return res.status(403).json({ error: 'Du bist im Chat gesperrt.' });

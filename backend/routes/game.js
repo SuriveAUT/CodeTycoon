@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { isAdminUser } = require('../lib/admin');
+const { isAdminRow } = require('../lib/admin');
+const { validateUsername } = require('../lib/usernamePolicy');
 const { recordWeekly } = require('../lib/community');
 const { requireAuth } = require('../lib/auth');
 const { makeRateLimit } = require('../lib/rateLimit');
@@ -15,96 +16,6 @@ const MAX_SAVE_BYTES = 512 * 1024;
 // Max ~30 prestiges per real hour (generous — early game is fast)
 const MAX_PRESTIGE_PER_MS = 30 / (60 * 60 * 1000);
 
-const RESERVED_USERNAMES = new Set([
-  'admin',
-  'administrator',
-  'moderator',
-  'mod',
-  'support',
-  'system',
-  'root',
-  'owner',
-  'staff',
-  'devtycoon',
-  'codetyc',
-  'astraforge',
-  'dominik'
-]);
-
-const BLOCKED_USERNAME_KEYWORDS = [
-  'hitler',
-  'nazi',
-  'nsdap',
-  'kkk',
-  'terror',
-  'isis',
-  'rape',
-  'rapist',
-  'pedo',
-  'paedo',
-  'pedophile',
-  'pedophil',
-  'childporn',
-  'porn',
-  'sex',
-  'fuck',
-  'shit',
-  'bitch',
-  'bastard',
-  'cunt',
-  'asshole',
-  'whore',
-  'slut',
-  'arsch',
-  'scheisse',
-  'scheiße',
-  'fick',
-  'fotze',
-  'hure',
-  'wichser',
-  'spast',
-  'hurensohn',
-  'kanake',
-  'nigger',
-  'nigga',
-  'faggot',
-  'retard',
-  'suicide',
-  'murder'
-];
-
-function normalizeUsernameForPolicy(username) {
-  return username
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ß/g, 'ss')
-    .replace(/[@]/g, 'a')
-    .replace(/[4]/g, 'a')
-    .replace(/[3]/g, 'e')
-    .replace(/[1!|]/g, 'i')
-    .replace(/[0]/g, 'o')
-    .replace(/[5$]/g, 's')
-    .replace(/[7]/g, 't')
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function validateUsername(username) {
-  if (typeof username !== 'string' || username.length < 3 || username.length > 30) {
-    return 'Name muss 3-30 Zeichen lang sein.';
-  }
-  if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
-    return 'Nur Buchstaben, Zahlen, - und _ erlaubt.';
-  }
-  const normalized = normalizeUsernameForPolicy(username);
-  if (RESERVED_USERNAMES.has(normalized)) {
-    return 'Dieser Name ist reserviert.';
-  }
-  if (BLOCKED_USERNAME_KEYWORDS.some((word) => normalized.includes(normalizeUsernameForPolicy(word)))) {
-    return 'Dieser Name ist nicht erlaubt.';
-  }
-  return null;
-}
 
 // Per-user save cooldown (8s)
 const saveLastAt = new Map();
@@ -120,12 +31,23 @@ const limitSave   = makeRateLimit(20, 60 * 1000);
 const authenticateToken = requireAuth;
 
 const requireAdmin = (req, res, next) => {
-  if (!req.user || !isAdminUser(req.user.username)) {
+  if (!req.user || !req.user.isAdmin) {
     return res.status(403).json({ error: 'Kein Zugriff.' });
   }
   next();
 };
 
+
+// Ziel-Account einer Admin-Aktion laden; Admin-Konten (users.is_admin / ADMIN_USER_ID) sind geschützt – unabhängig
+// davon, wie sie heißen (Fix-Welle 2, Fund 3)
+function withNonAdminTarget(username, res, adminError, next) {
+  db.get('SELECT id, is_admin FROM users WHERE username = ?', [username], (err, row) => {
+    if (err) return res.status(500).json({ error: 'DB error' });
+    if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
+    if (isAdminRow(row)) return res.status(400).json({ error: adminError });
+    next(row);
+  });
+}
 
 // ── Anti-cheat checks (flag, don't block legitimate users) ─────────────────
 function runAntiCheatChecks(gameData, row, serverNow) {
@@ -217,7 +139,7 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
         if (err2) return res.status(500).json({ error: 'Failed to save game' });
         res.json({
           message: 'Game saved successfully',
-          account: { username: row.username, flagged: Boolean(newFlagged), flagReason: newReason || '', isAdmin: isAdminUser(row.username) }
+          account: { username: row.username, flagged: Boolean(newFlagged), flagReason: newReason || '', isAdmin: Boolean(req.user.isAdmin) }
         });
         // Wochenwertung fortschreiben (lib/community.js) – nach der Antwort, ein Fehler hier kostet keinen Save
         recordWeekly(userId, gameData, serverNow).catch(e => console.error('[Woche] recordWeekly:', e.message));
@@ -240,7 +162,7 @@ router.get('/status', authenticateToken, (req, res) => {
   db.get('SELECT username, flagged, flag_reason FROM users WHERE id = ?', [req.user.id], (err, row) => {
     if (err) return res.status(500).json({ error: 'Database error' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
-    res.json({ username: row.username, flagged: Boolean(row.flagged), flagReason: row.flag_reason || '', isAdmin: isAdminUser(row.username) });
+    res.json({ username: row.username, flagged: Boolean(row.flagged), flagReason: row.flag_reason || '', isAdmin: Boolean(req.user.isAdmin) });
   });
 });
 
@@ -328,15 +250,12 @@ router.patch('/admin/user/:username/rename', authenticateToken, requireAdmin, (r
   const oldUsername = req.params.username;
   const newUsername = String(req.body?.newUsername || '').trim();
 
-  if (isAdminUser(oldUsername) || isAdminUser(newUsername)) {
-    return res.status(400).json({ error: 'Admin-Account kann nicht umbenannt werden.' });
-  }
-
+  // Rollen-Namen (ADMIN_USERNAME, MODERATOR_USERNAMES) sind über validateUsername reserviert
   const validationError = validateUsername(newUsername);
   if (validationError) return res.status(400).json({ error: validationError });
   if (oldUsername === newUsername) return res.status(400).json({ error: 'Alter und neuer Name sind identisch.' });
 
-  db.serialize(() => {
+  withNonAdminTarget(oldUsername, res, 'Admin-Account kann nicht umbenannt werden.', () => db.serialize(() => {
     db.run('BEGIN IMMEDIATE', (beginErr) => {
       if (beginErr) return res.status(500).json({ error: 'DB error' });
 
@@ -365,7 +284,7 @@ router.patch('/admin/user/:username/rename', authenticateToken, requireAdmin, (r
         }
       );
     });
-  });
+  }));
 });
 
 // Get full user data (admin)
@@ -451,11 +370,7 @@ router.patch('/admin/user/:username/data', authenticateToken, requireAdmin, asyn
 // Delete a user account
 router.delete('/admin/user/:username', authenticateToken, requireAdmin, (req, res) => {
   const username = req.params.username;
-  if (isAdminUser(username)) {
-    return res.status(400).json({ error: 'Admin-Account kann nicht gelöscht werden.' });
-  }
-
-  db.serialize(() => {
+  withNonAdminTarget(username, res, 'Admin-Account kann nicht gelöscht werden.', () => db.serialize(() => {
     db.run('DELETE FROM chat_messages WHERE username = ?', [username], (chatErr) => {
       if (chatErr) return res.status(500).json({ error: 'DB error' });
 
@@ -465,7 +380,7 @@ router.delete('/admin/user/:username', authenticateToken, requireAdmin, (req, re
         res.json({ ok: true, message: `${username} gelöscht.` });
       });
     });
-  });
+  }));
 });
 
 module.exports = router;
