@@ -2,8 +2,8 @@
 //
 // Jede Identität hat ihren eigenen Schlüssel: `codetycoon_save:guest` bzw. `codetycoon_save:account:<userId>`.
 // Der Autosave schreibt nur in den Schlüssel der Identität, mit der die Seite geladen wurde (lib/saveSession.js).
-// Nichts hier löscht automatisch: Logout wechselt nur die Identität, alte Schlüssel (gemeinsamer Stand bis
-// Fix-Welle 3, Konto-Sicherungen aus Fix-Welle 3) bleiben liegen, bis der Spieler sie übernimmt oder in der
+// Nichts hier löscht automatisch einen Stand: Logout wechselt nur die Identität, Konto-Sicherungen und der alte
+// gemeinsame Stand (falls er nicht zum Gast-Stand wurde) bleiben liegen, bis der Spieler sie übernimmt oder in der
 // Speicherverwaltung ausdrücklich löscht.
 //
 // Alle Funktionen nehmen den Speicher optional als Parameter, damit sie ohne Browser testbar sind.
@@ -174,22 +174,22 @@ export function canAdoptEntry(entry, activeSlot) {
 }
 
 /**
- * Einmalige Einsortierung alter Schlüssel. Der gemeinsame Stand wird in den Schlüssel der Identität kopiert, mit der
- * die Seite gerade geladen wird (angemeldet: Konto, sonst Gast) – nur wenn dort noch nichts liegt. Weder der alte
- * Schlüssel noch Konto-Sicherungen werden gelöscht; sie stehen in der Speicherverwaltung zur Übernahme bereit.
- * Ein kopierter Kontostand gilt als nicht abgeglichen: beim ersten erfolgreichen Laden gewinnt der Cloud-Stand.
+ * Einmalige Einsortierung alter Schlüssel (Fix-Welle 5, B1). Der alte gemeinsame Stand kommt NIE automatisch in ein
+ * Konto, egal mit welcher Identität die Seite lädt: Ist der Gastschlüssel leer, wird er zum Gast-Stand (kopiert,
+ * bestätigt, dann der alte Schlüssel entfernt). Sonst bleibt er als Importquelle „Alter lokaler Stand“ liegen, die nur
+ * per Klick und Bestätigung übernommen wird. Konto-Sicherungen bleiben unangetastet.
  * @returns {{ migrated: boolean, copiedTo?: string }}
  */
-export function migrateLegacySaves({ userId = null, storage: st = defaultStorage() } = {}) {
+export function migrateLegacySaves({ storage: st = defaultStorage() } = {}) {
   if (!st) return { migrated: false };
   try { if (st.getItem(MIGRATION_FLAG) === '1') return { migrated: false }; } catch { return { migrated: false }; }
-  const slot = slotForUser(userId);
   let copiedTo;
   let raw = null;
   try { raw = st.getItem(LEGACY_SAVE_KEY); } catch { /* egal */ }
-  if (raw && parseObject(raw) && !readSlot(slot, st)) {
-    if (!writeVerified(slotKey(slot), raw, st)) return { migrated: false };   // beim nächsten Start erneut
-    copiedTo = slot;
+  if (raw && parseObject(raw) && !readSlot(GUEST_SLOT, st)) {
+    if (!writeVerified(slotKey(GUEST_SLOT), raw, st)) return { migrated: false };   // beim nächsten Start erneut
+    try { st.removeItem(LEGACY_SAVE_KEY); } catch { /* bleibt dann als Importquelle */ }
+    copiedTo = GUEST_SLOT;
   }
   try { st.removeItem(LEGACY_PENDING_KEY); } catch { /* egal */ }
   writeVerified(MIGRATION_FLAG, '1', st);

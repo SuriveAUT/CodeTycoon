@@ -1617,7 +1617,7 @@ function localSaveLabel(e) {
     if (e.slot === GUEST_SLOT) return 'Gast-Spielstand';
     return `Konto #${e.userId}${e.userId === AstraforgeAPI.currentUserId() && AstraforgeAPI.username ? ` (${AstraforgeAPI.username})` : ''}`;
   }
-  if (e.kind === 'legacy') return 'Alter gemeinsamer Spielstand (vor dem Update)';
+  if (e.kind === 'legacy') return 'Alter lokaler Stand (vor dem Update)';
   return `Sicherung Konto #${e.userId}${e.username ? ` (${e.username})` : ''}`;
 }
 export function renderLocalSaves() {

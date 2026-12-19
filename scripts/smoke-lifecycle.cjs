@@ -1,5 +1,6 @@
-// Headless-Lebenszyklus (Fix-Welle 4): echter Build + echtes Backend, nicht Teil von `npm test`.
-// Gast spielt → Login A → Logout → Reload → Login B → Logout → Login A → Gastfortschritt übernehmen.
+// Headless-Lebenszyklus (Fix-Welle 4/5): echter Build + echtes Backend, nicht Teil von `npm test`.
+// Gast spielt → Login A → Logout → Reload → Login B → Logout → Login A → Gastfortschritt übernehmen →
+// zweiter Tab (gesperrt) → „Hier weiterspielen“ hin und zurück → Token-Wechsel in einem anderen Tab lädt neu.
 //
 //   npm run build
 //   (cd backend && PORT=3928 DB_PATH=/tmp/smoke.db JWT_SECRET=<zufällig, ≥ 32 Zeichen> node server.js) &
@@ -155,6 +156,41 @@ function check(name, ok, detail = '') { checks.push({ name, ok: Boolean(ok), det
   check('Übernahme: Gastschlüssel verschoben, alter A-Stand gesichert', (await ls('codetycoon_save:guest')) === null
     && (await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('codetycoon_account_backup:')))));
   check('B unberührt', (await cloudClicks('bert')) === 2);
+
+  // ── Ein-Tab-Sperre (Fix-Welle 5) ──
+  const page2 = await ctx.newPage();
+  page2.on('pageerror', e => pageErrors.push(`tab2: ${e.message}`));
+  await page2.goto(BASE + '/', { waitUntil: 'load' });
+  await page2.waitForSelector('[data-tab-blocked]', { timeout: 10000 });
+  check('Zweiter Tab: gesperrt, Spiel nicht geladen', !(await page2.$('[data-action="manual-click"]')));
+  check('Zweiter Tab: Hinweistext', /in einem anderen Tab geöffnet/.test(await page2.innerText('[data-tab-blocked]')));
+  check('Erster Tab spielt weiter', Boolean(await page.$('[data-action="manual-click"]')));
+  await Promise.all([page2.waitForNavigation({ waitUntil: 'load' }), page2.click('#tab-takeover')]);
+  await page2.waitForFunction(() => document.querySelector('[data-action="manual-click"]'), null, { timeout: 15000 });
+  await page.waitForSelector('[data-tab-blocked]', { timeout: 10000 });
+  check('Übernahme: zweiter Tab spielt, erster friert ein', !(await page.$('[data-action="manual-click"]')));
+  const slotKeyA = `codetycoon_save:account:${annaId}`;
+  await page2.waitForTimeout(1500);
+  const beforeFrozen = await page2.evaluate((k) => localStorage.getItem(k), slotKeyA);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')));
+  const afterFrozen = await page2.evaluate((k) => localStorage.getItem(k), slotKeyA);
+  check('Eingefrorener Tab speichert nicht (visibilitychange/beforeunload)', beforeFrozen === afterFrozen);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#tab-takeover')]);
+  await page.waitForFunction(() => document.querySelector('[data-action="manual-click"]'), null, { timeout: 15000 });
+  await page2.waitForSelector('[data-tab-blocked]', { timeout: 10000 });
+  check('Zurück übernommen: erster Tab spielt, zweiter gesperrt', !(await page2.$('[data-action="manual-click"]')));
+  // Token-Wechsel aus einem anderen Tab: der aktive Tab lädt neu (neue Identität)
+  await page.waitForTimeout(1000);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 15000 }),
+    page2.evaluate(() => localStorage.removeItem('astraforge_token')),
+  ]);
+  await page.waitForFunction(() => document.querySelector('[data-action="manual-click"]'), null, { timeout: 15000 });
+  check('Token-Wechsel in anderem Tab: aktiver Tab lädt als Gast neu', (await ls('astraforge_token')) === null
+    && (await slotClicks(`account:${annaId}`)) !== null);
+  await page2.close();
+
   check('Keine Seitenfehler', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
   void bertId; void manualClicks;
 

@@ -11,7 +11,7 @@ test.after(() => ctx.close());
 test('Spielstand über 512 KB wird abgewiesen', async () => {
   const u = await ctx.createUser('bigsave');
   const log = Array.from({ length: 400 }, (_, i) => ({ text: 'x'.repeat(1500), time: i }));
-  const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: { version: 13, stats: { lifetime: 1 }, log } } });
+  const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: { version: 13, stats: { lifetime: 1, lastSave: Date.now() }, log } } });
   assert.equal(r.status, 413, r.text);
 });
 

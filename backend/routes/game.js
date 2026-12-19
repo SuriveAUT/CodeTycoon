@@ -96,6 +96,17 @@ function runAntiCheatChecks(gameData, row, serverNow) {
   return flags;
 }
 
+// stats.lastSave muss ein gültiger Zeitpunkt in [2020-01-01, jetzt + 5 min] sein (Fix-Welle 5, B5). Sonst 400 –
+// ungültige Werte erreichen weder die Anti-Cheat-Prüfung noch den DB-Callback.
+const LAST_SAVE_MIN = Date.UTC(2020, 0, 1);
+const LAST_SAVE_MAX_AHEAD_MS = 5 * 60 * 1000;
+function lastSaveError(gameData, serverNow) {
+  const value = gameData?.stats?.lastSave;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'stats.lastSave fehlt oder ist keine Zahl.';
+  if (value < LAST_SAVE_MIN || value > serverNow + LAST_SAVE_MAX_AHEAD_MS) return 'stats.lastSave liegt außerhalb des erlaubten Zeitraums.';
+  return null;
+}
+
 // ── Routes ─────────────────────────────────────────────────────────────────
 
 router.post('/save', authenticateToken, limitSave, (req, res) => {
@@ -111,6 +122,8 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
   if (validationError) return res.status(400).json({ error: validationError });
   // Nur bekannte Felder speichern (CT-N1): unbekannte Schlüssel werden verworfen, null in Zahlenfeldern → 0
   const gameData = sanitizeSave(req.body.gameData);
+  const lastSaveProblem = lastSaveError(gameData, Date.now());
+  if (lastSaveProblem) return res.status(400).json({ error: lastSaveProblem });
 
   const gameDataStr = JSON.stringify(gameData);
   if (Buffer.byteLength(gameDataStr, 'utf8') > MAX_SAVE_BYTES)
@@ -118,6 +131,15 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
 
   // Fetch current row for anti-cheat comparison
   db.get('SELECT username, server_last_save_at, prestige_score, xp_earned, flagged, flag_reason, save_version FROM users WHERE id = ?', [userId], (err, row) => {
+    try {
+      handleSaveRow(err, row);
+    } catch (e) {
+      console.error('[Save] Fehler:', e.message);
+      if (!res.headersSent) res.status(500).json({ error: 'Failed to save game' });
+    }
+  });
+
+  function handleSaveRow(err, row) {
     if (err) return res.status(500).json({ error: 'DB error' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
 
@@ -159,7 +181,7 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
         recordWeekly(userId, gameData, serverNow).catch(e => console.error('[Woche] recordWeekly:', e.message));
       }
     );
-  });
+  }
 });
 
 router.get('/load', authenticateToken, (req, res) => {

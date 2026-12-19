@@ -1,4 +1,4 @@
-import { createStore } from 'solid-js/store';
+import { createStore, reconcile, unwrap } from 'solid-js/store';
 import { rand } from '../lib/format.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
 import { BUILDINGS } from '../data/buildings.js';
@@ -19,6 +19,7 @@ import { getMail } from '../data/mails.js';
 import { CODE_LEVELS, getCodeTask } from '../data/codeTasks.js';
 import { emitToast } from '../lib/toast.js';
 import { createSaveSession } from '../lib/saveSession.js';
+import { getTabLock } from '../lib/tabLock.js';
 // Gemeinsame Grenzen mit der Server-Validierung (backend/lib/saveValidation.js, Fix-Welle 3 Fund 8)
 import SHARED_LIMITS from '../../backend/lib/sharedLimits.json' with { type: 'json' };
 
@@ -581,7 +582,8 @@ function safeStorage() {
 // Die Identität (Konto aus dem Token oder Gast) steht beim Laden der Seite fest. Login und Logout laden neu, daher
 // schreibt jeder Speicheraufruf dieses Seitenaufrufs – auch aus visibilitychange/beforeunload – nur in den Schlüssel
 // dieser Identität. Hochladen ist erst nach erfolgreichem, zur Konto-ID passendem Cloud-Load freigegeben.
-export const saveSession = createSaveSession({ api: AstraforgeAPI });
+// Schreiben und Hochladen nur, solange dieser Tab die Ein-Tab-Sperre hält (Fix-Welle 5, lib/tabLock.js).
+export const saveSession = createSaveSession({ api: AstraforgeAPI, isActive: () => getTabLock().isActive() });
 export const ACTIVE_SLOT = saveSession.slot;
 
 function loadState() {
@@ -617,8 +619,9 @@ function onBackgroundUploadError(e) {
 }
 
 // Gibt zurück, ob der lokale Stand bestätigt geschrieben wurde: Speicher voll oder gesperrt liefert false, ebenso
-// ein angehaltenes Speichern (Alles löschen). Der Cloud-Upload läuft davon unabhängig im Hintergrund, nur freigegeben.
-export function saveState() {
+// ein angehaltenes Speichern (Alles löschen, anderer Tab aktiv). `cloud: 'auto'` lädt im 30-s-Takt im Hintergrund
+// hoch, `'off'` nur lokal (wer gleich ausdrücklich hochlädt, nimmt forceCloudSync – derselbe Single-Flight-Upload).
+export function saveState({ cloud = 'auto' } = {}) {
   if (saveSession.isSuspended()) return false;
   let localOk = false;
   try {
@@ -626,11 +629,27 @@ export function saveState() {
     const snapshot = snapshotState();
     localOk = saveSession.writeLocal(snapshot);
     if (!localOk) console.warn('Could not save locally');
-    saveSession.maybeUpload(snapshot, onBackgroundUploadError);
+    if (cloud === 'auto') saveSession.maybeUpload(snapshot, onBackgroundUploadError);
   } catch (e) {
     console.warn('Could not save', e);
   }
   return localOk;
+}
+
+/**
+ * Stand vollständig ersetzen (Fix-Welle 5, B4): kein Zusammenführen mit dem bisherigen Store – Schlüssel, die im
+ * neuen Stand fehlen (z. B. Aktien im Depot), verschwinden. Börsenkurse und Cache bleiben.
+ * Ohne `force` nur, wenn der neue Stand neuer ist. @returns {boolean} übernommen
+ */
+export function replaceState(save, { force = false } = {}) {
+  if (!save || typeof save !== 'object') return false;
+  const normalized = normalizeState(save);
+  const remoteLastSave = Number(normalized?.stats?.lastSave || 0);
+  if (!(force === true || remoteLastSave > Number(state?.stats?.lastSave || 0))) return false;
+  const current = unwrap(state);
+  const next = { ...normalized, stockMarket: current.stockMarket, cache: current.cache };
+  setState(reconcile(next, { merge: false }));
+  return true;
 }
 
 // Ausdrücklicher Upload. Lehnt ab (statt still zu „gelingen“), wenn kein Token da ist, das Token zu einem anderen

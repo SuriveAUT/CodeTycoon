@@ -67,3 +67,21 @@ test('Profil eines Alt-Saves mit Strings liefert nur Zahlen', async () => {
   assert.equal(r.status, 200);
   assert.deepEqual(r.json, { username: 'legacy1', prestige: 0, totalScrap: 0, lifetime: 0, projects: 0, expeditions: 0, artifacts: 0, colonies: 2 });
 });
+
+// Fix-Welle 5, B5: stats.lastSave muss ein gültiger Zeitpunkt in [2020-01-01, jetzt + 5 min] sein. Ein Wert wie 1e300
+// ließ vorher `new Date(...).toISOString()` in der Anti-Cheat-Prüfung im DB-Callback werfen (Prozessabsturz).
+test('ungültiges stats.lastSave → 400, Server läuft weiter', async () => {
+  const bad = [1e300, -1, 0, Date.UTC(2019, 11, 31), Date.now() + 10 * 60 * 1000, null, undefined];
+  for (const lastSave of bad) {
+    const u = await ctx.createUser(`ls${Math.random().toString(36).slice(2, 10)}`);
+    const save = validSave();
+    if (lastSave === undefined) delete save.stats.lastSave; else save.stats.lastSave = lastSave;
+    const r = await ctx.api('POST', '/api/game/save', { token: u.token, body: { gameData: save } });
+    assert.equal(r.status, 400, `lastSave=${lastSave}: ${r.text}`);
+  }
+  const ok = await ctx.createUser('lastsaveok');
+  const save = validSave();
+  save.stats.lastSave = Date.now() + 60 * 1000;   // leichte Uhrabweichung ist erlaubt
+  const r = await ctx.api('POST', '/api/game/save', { token: ok.token, body: { gameData: save } });
+  assert.equal(r.status, 200, r.text);
+});

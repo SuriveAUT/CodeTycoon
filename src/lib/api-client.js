@@ -70,10 +70,24 @@ export const AstraforgeAPI = {
     },
 
     // Helper to make authenticated requests
+    // 401 zur Anfrage mit `sentToken`: nur abmelden, wenn das Token noch dasselbe ist (Fix-Welle 5). Hat sich ein
+    // anderer Tab inzwischen neu angemeldet, bleibt dessen Token stehen; dieser Seitenaufruf vergisst nur sein altes.
+    _onUnauthorized(sentToken) {
+        if (!sentToken) return;
+        let stored = null;
+        try { stored = localStorage.getItem('astraforge_token'); } catch (_) { stored = null; }
+        if (stored === sentToken || stored === null) {
+            if (this.token === sentToken) this.logout();
+        } else if (this.token === sentToken) {
+            this.token = null;
+        }
+    },
+
     async _request(endpoint, method = 'GET', body = null) {
         const headers = { 'Content-Type': 'application/json' };
-        if (this.token) {
-            headers['Authorization'] = `Bearer ${this.token}`;
+        const sentToken = this.token;
+        if (sentToken) {
+            headers['Authorization'] = `Bearer ${sentToken}`;
         }
 
         const config = { method, headers };
@@ -106,9 +120,7 @@ export const AstraforgeAPI = {
                 // Nur 401 heißt "Sitzung ungültig" (abgelaufen, widerrufen, Konto weg) -> lokal abmelden.
                 // 403 heißt "angemeldet, aber nicht erlaubt" (z. B. Chat-Sperre, Admin-Route): Fehler zeigen,
                 // Sitzung behalten (Fix-Welle 2, Fund 6).
-                if (response.status === 401 && this.token) {
-                    this.logout();
-                }
+                if (response.status === 401) this._onUnauthorized(sentToken);
                 const error = new Error(data.error || 'API Request failed');
                 error.status = response.status;
                 throw error;
@@ -208,14 +220,15 @@ export const AstraforgeAPI = {
     // (geflaggte Accounts bekommen hier 403 und bleiben angemeldet).
     async contribute(body) {
         const headers = { 'Content-Type': 'application/json' };
-        if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+        const sentToken = this.token;
+        if (sentToken) headers['Authorization'] = `Bearer ${sentToken}`;
         try {
             const response = await this._fetchWithTimeout(`${API_BASE_URL}/community/contribute`, {
                 method: 'POST', headers, body: JSON.stringify(body)
             }, REQUEST_TIMEOUT_MS);
             let data = null;
             try { data = await response.json(); } catch (_) { data = null; }
-            if (response.status === 401) this.logout();
+            if (response.status === 401) this._onUnauthorized(sentToken);
             return { status: response.status, data };
         } catch (_) {
             return { status: 0, data: null };

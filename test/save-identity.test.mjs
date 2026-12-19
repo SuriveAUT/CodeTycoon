@@ -76,7 +76,7 @@ function openPage() {
   api.token = localStorage.getItem('astraforge_token');
   api.username = localStorage.getItem('astraforge_username');
   api.userId = localStorage.getItem('astraforge_user_id');
-  const session = createSaveSession({ api, storage: localStorage, now });
+  const session = createSaveSession({ api, storage: localStorage, now, isActive: () => true, wait: async () => {} });
   let state = session.readLocal() ?? freshSave(session.userId ? `fresh-${session.userId}` : 'guest');
   const page = {
     api, session,
@@ -393,47 +393,73 @@ test('„Cloud laden“ mit gameData: null übernimmt nichts und löscht keine S
   assert.ok(listLocalSaves().some(e => e.kind === 'backup' && e.userId === '7'), 'Sicherung bleibt');
 });
 
-test('Migration: alter gemeinsamer Stand und Konto-Sicherung werden einsortiert, nichts gelöscht', async () => {
+test('Migration: alter gemeinsamer Stand wird zum Gast-Stand, Konto-Sicherungen bleiben', async () => {
   device();
   localStorage.setItem(LEGACY_SAVE_KEY, JSON.stringify({ owner: 'legacy', stats: { lastSave: 50, manualClicks: 60 } }));
   localStorage.setItem(`${BACKUP_PREFIX}7`, JSON.stringify({ userId: '7', username: 'anna', at: 1, save: { owner: 'anna-backup', stats: { lastSave: 40, manualClicks: 70 } } }));
   localStorage.setItem(`${BACKUP_PREFIX}8`, JSON.stringify({ userId: '8', username: 'bert', at: 1, save: { owner: 'bert-backup', stats: { lastSave: 40, manualClicks: 80 } } }));
   localStorage.setItem('codetycoon_unsynced_backup', 'anna');
 
-  const page = openPage();   // als Gast: gemeinsamer Stand gehört dem Gast
+  const page = openPage();   // als Gast: gemeinsamer Stand wird der Gast-Stand
   assert.equal(page.state.owner, 'legacy');
-  assert.ok(localStorage.getItem(LEGACY_SAVE_KEY), 'alter Schlüssel bleibt bis zur bestätigten Übernahme');
+  assert.equal(localStorage.getItem(LEGACY_SAVE_KEY), null, 'nach bestätigter Kopie in den Gastschlüssel kein Doppel');
   assert.equal(localStorage.getItem(MIGRATION_FLAG), '1');
   assert.equal(localStorage.getItem('codetycoon_unsynced_backup'), null, 'reine Markierung ohne Stand wird aufgeräumt');
   assert.deepEqual(migrateLegacySaves({ storage: localStorage }), { migrated: false }, 'nur einmal');
 
   const kinds = listLocalSaves().map(e => `${e.kind}:${e.slot || e.userId || ''}`).sort();
-  assert.deepEqual(kinds, ['backup:7', 'backup:8', 'legacy:', 'slot:guest']);
+  assert.deepEqual(kinds, ['backup:7', 'backup:8', 'slot:guest']);
   const anna = await login(page, 'anna');
   const entries = listLocalSaves();
   const byKey = (k) => entries.find(e => e.key === k);
   assert.equal(canAdoptEntry(byKey(`${BACKUP_PREFIX}7`), anna.session.slot), true, 'eigene Sicherung übernehmbar');
   assert.equal(canAdoptEntry(byKey(`${BACKUP_PREFIX}8`), anna.session.slot), false, 'fremde Sicherung nie');
-  assert.equal(canAdoptEntry(byKey(LEGACY_SAVE_KEY), anna.session.slot), true);
   assert.equal(canAdoptEntry(byKey(slotKey('account:7')), anna.session.slot), false, 'eigener aktiver Stand nicht');
   assert.equal(canAdoptEntry(byKey(slotKey(GUEST_SLOT)), 'guest'), false, 'als Gast keine Übernahme');
 });
 
-test('Migration angemeldet: gemeinsamer Stand ins Konto, beim ersten Load gewinnt die Cloud, lokaler Stand gesichert', async () => {
+// Fix-Welle 5, B1: Der alte gemeinsame Stand kommt nie automatisch in ein Konto – auch nicht bei leerer Cloud, wo
+// er vorher als „lokaler Kontostand“ ungefragt hochgeladen wurde.
+test('Migration angemeldet, Cloud leer: alter Stand wird Gast-Stand, nie Konto, nie hochgeladen', async () => {
   device();
   localStorage.setItem(LEGACY_SAVE_KEY, JSON.stringify({ owner: 'legacy', stats: { lastSave: 900, manualClicks: 60 } }));
-  // Altes Client-Login (vor dem Update)
   const api = Object.create(AstraforgeAPI);
-  server.saves[7] = { owner: 'anna', stats: { lastSave: 10, manualClicks: 100 } };
-  await api.login('anna', 'a');
+  await api.login('anna', 'a');   // altes Client-Login (vor dem Update), Cloud-Stand leer
   const page = openPage();
   assert.equal(page.session.slot, 'account:7');
-  assert.equal(page.state.owner, 'legacy');
+  assert.notEqual(page.state.owner, 'legacy', 'Kontostand startet nicht mit dem alten Stand');
+  assert.equal(readEntrySave(slotKey(GUEST_SLOT)).owner, 'legacy', 'alter Stand liegt beim Gast');
+  const r = await page.start();
+  assert.equal(r.outcome, 'ready');
+  tick(); page.save(); await page.hide(); await flush();
+  tick(); page.save(); await flush();
+  assert.ok(server.uploads.length > 0, 'Konto lädt seinen eigenen Stand hoch');
+  assert.ok(server.uploads.every(u => u.owner !== 'legacy'), 'nichts aus der Migration hochgeladen');
+  assert.equal(readEntrySave(slotKey('account:7')).owner, 'fresh-7');
+});
+
+test('Migration bei belegtem Gastschlüssel: „Alter lokaler Stand“ bleibt Importquelle, nur per Klick + Bestätigung', async () => {
+  device();
+  localStorage.setItem(slotKey(GUEST_SLOT), JSON.stringify({ owner: 'guest', stats: { lastSave: 5, manualClicks: 3 } }));
+  localStorage.setItem(LEGACY_SAVE_KEY, JSON.stringify({ owner: 'legacy', stats: { lastSave: 900, manualClicks: 60 } }));
+  server.saves[7] = { owner: 'anna', stats: { lastSave: 10, manualClicks: 100 } };
+  const api = Object.create(AstraforgeAPI);
+  await api.login('anna', 'a');
+  let page = openPage();
   await page.start();
-  assert.equal(page.state.owner, 'anna', 'nie abgeglichener Stand wird nicht hochgeladen, die Cloud gewinnt');
-  assert.ok(localStorage.getItem(LEGACY_SAVE_KEY));
-  assert.ok(listLocalSaves().some(e => e.kind === 'backup' && readEntrySave(e.key).owner === 'legacy'));
-  assert.ok(server.uploads.every(u => u.owner === 'anna'));
+  assert.equal(page.state.owner, 'anna');
+  assert.equal(readEntrySave(slotKey(GUEST_SLOT)).owner, 'guest', 'Gaststand nicht überschrieben');
+  const legacy = listLocalSaves().find(e => e.kind === 'legacy');
+  assert.ok(legacy, 'alter Stand bleibt als eigene Importquelle');
+  assert.equal(canAdoptEntry(legacy, page.session.slot), true);
+  tick(); page.save(); await flush();
+  assert.ok(server.uploads.every(u => u.owner !== 'legacy'), 'ohne Klick nichts hochgeladen');
+  const declined = await adoptLocalSave({
+    entry: legacy, confirm: async () => false, readSave: readEntrySave, prepare: clone,
+    backupCurrent: () => true, upload: (s) => page.session.upload(s), applyLocal: () => true, removeSource: removeEntry,
+  });
+  assert.equal(declined.outcome, 'cancelled');
+  assert.ok(server.uploads.every(u => u.owner !== 'legacy'), 'ohne Bestätigung nichts hochgeladen');
 });
 
 test('Gast lädt nie hoch, auch nicht ausdrücklich', async () => {

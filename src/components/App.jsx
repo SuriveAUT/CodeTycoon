@@ -2,7 +2,7 @@ import { onMount, onCleanup, createSignal } from 'solid-js';
 import { state, setState, saveState, log as gameLog, normalizeState, totalBuildings, techCount, forceCloudSync, snapshotState, getTech, BUY_AMOUNTS, uploadSave, reconcileCloud, canUploadToCloud, isCloudReady, sessionEnded, suspendSaving, savingSuspended, ACTIVE_SLOT } from '../store/gameState.js';
 import { computeBonuses, estimateRatesSnapshot, currentBonuses, currentRates, clickValue } from '../store/bonuses.js';
 import { processTick } from '../engine/tick.js';
-import { simulateOffline } from '../engine/offline.js';
+import { applyLoadedSave, catchUpOffline } from '../store/loadedSave.js';
 import {
   purchaseBuilding, sellBuilding, purchaseTech, purchaseProject, doPrestigeReset, buyChronicle, foundColony, upgradeColony,
   upgradeAllColonies, setColonyFocus, launchMission, setDoctrine, setOperationsMode, activateProtocol, prestigeGain,
@@ -64,6 +64,8 @@ export default function App() {
   let appClickHandler = null;
   let appKeydownHandler = null;
   let beforeUnloadHandler = null;
+  let visibilityHandler = null;
+  let storageHandler = null;
   let toastUnsubscribe = null;
   let appInputHandler = null;
   let pythonStatusUnsubscribe = null;
@@ -195,8 +197,8 @@ export default function App() {
   // Speichern mit Rückmeldung (Fund B4): schlägt das lokale Speichern fehl, höchstens einmal pro Minute warnen und
   // den Stand zum Mitnehmen anbieten, statt den Fehler zu verschlucken.
   let lastSaveWarning = 0;
-  function persist() {
-    const ok = saveState();
+  function persist(opts) {
+    const ok = saveState(opts);
     if (!ok && !savingSuspended() && Date.now() - lastSaveWarning > 60000) {
       lastSaveWarning = Date.now();
       offerSaveExport(new Error('Der Spielstand ließ sich auf diesem Gerät nicht speichern (Speicher voll oder gesperrt).'), snapshotState());
@@ -297,12 +299,15 @@ export default function App() {
   // Ergebnis eines Cloud-Abgleichs melden (Start, Rückkehr in den Tab, Intervall, „Cloud laden“)
   function reportReconcile(r, { quiet = false } = {}) {
     if (r.outcome === 'ready') {
-      if (r.applied) { gameLog('Cloud-Save geladen.'); persist(); }
+      if (r.applied) gameLog('Cloud-Save geladen.');
       if (listLocalSaves().some(e => canAdoptEntry(e, ACTIVE_SLOT))) {
         showToast('Auf diesem Gerät liegt ein Gast-, Alt- oder Sicherungsstand. Übernehmen kannst du ihn unter Account → Lokale Spielstände.', 'info', true);
       }
     } else if (r.outcome === 'synced') {
-      if (r.applied) { gameLog('Cloud-Save synchronisiert (anderes Gerät).'); persist(); }
+      if (r.applied) gameLog('Cloud-Save synchronisiert (anderes Gerät).');
+    } else if (r.outcome === 'backup-failed') {
+      // Lokaler Stand ließ sich vor der Cloud-Übernahme nicht sichern: nichts übernommen, Export anbieten
+      if (!quiet) offerSaveExport(r.error, r.local || snapshotState());
     } else if (!quiet) {
       if (r.outcome === 'load-failed') showToast('Cloud-Stand nicht geladen – Hochladen ist gesperrt, bis das Laden klappt. Lokal wird weiter gespeichert.', 'warn', true);
       else if (r.outcome === 'account-mismatch') showToast('Der Server meldet ein anderes Konto – Hochladen gesperrt. Bitte neu anmelden.', 'bad', true);
@@ -314,13 +319,12 @@ export default function App() {
   // ── Offline-Fortschritt ──
   // Ohne Argument: Abwesenheit seit dem letzten Speichern (beim Laden). Mit `elapsedSec`: Lücke nach einem
   // versteckten Tab oder Standby; dann erst ab 5 Minuten ein Dialog, damit kurze Tab-Wechsel nicht stören.
+  // Die Rechnung selbst liegt in store/loadedSave.js (dort auch für übernommene Stände: erst nachholen, dann speichern).
   function offlineCatchup(elapsedSec, { resumed = false } = {}) {
-    const last = state.stats.lastSave > 0 ? state.stats.lastSave : Date.now();
-    const elapsed = elapsedSec ?? Math.max(0, (Date.now() - last) / 1000);
-    if (elapsed < 10) return;
-    const { sim, cap, efficiency, gains: gainsByRes } = simulateOffline(elapsed);
-    // Mehr als ein Tag weg: zählt für die „Willkommen zurück“-Mail (kommt beim nächsten Tick mit Toast)
-    if (elapsed >= 86400) setState('stats', 'longAbsences', (state.stats.longAbsences || 0) + 1);
+    const r = catchUpOffline(elapsedSec);
+    if (r) reportOffline(r, { resumed });
+  }
+  function reportOffline({ elapsed, sim, cap, efficiency, gains: gainsByRes }, { resumed = false } = {}) {
     const gains = RESOURCES.map(r => [r, gainsByRes[r]]).filter(([, d]) => d >= 0.5).sort((a, z) => z[1] - a[1]).slice(0, 4);
     const summary = gains.length ? gains.map(([r, d]) => `+${fmt(d)} ${RESOURCE_LABELS[r]}`).join(', ') : 'nichts Nennenswertes';
     gameLog(`Offline ${fmtSec(sim)} (${Math.round(efficiency * 100)}%): ${summary}.`);
@@ -777,7 +781,7 @@ export default function App() {
             const raw = importRaw;
             const json = raw.startsWith('{') ? raw : decodeURIComponent(escape(atob(raw)));
             const parsed = JSON.parse(json);
-            if (applyRemoteSave(parsed, { force: true })) { persist(); renderAll(true); showToast('Spielstand importiert.', 'good'); }
+            if (applyRemoteSave(parsed, { force: true })) { renderAll(true); showToast('Spielstand importiert.', 'good'); }
           } catch (err) { showToast('Import fehlgeschlagen: ungültige Daten.', 'bad'); }
         });
         return;
@@ -831,7 +835,8 @@ export default function App() {
       case 'auth-logout':
         // Logout löscht nie einen Spielstand: Kontostand lokal sichern, letzter Upload, dann als Gast neu laden
         logoutFlow({
-          saveLocal: () => saveState(),
+          // Nur lokal speichern; der einzige Upload ist forceCloudSync (Single-Flight, wartet auf einen laufenden)
+          saveLocal: () => saveState({ cloud: 'off' }),
           snapshot: () => snapshotState(),
           upload: () => forceCloudSync(),
           askOnSyncFailure: (err) => showModal('Cloud-Speichern fehlgeschlagen',
@@ -853,7 +858,7 @@ export default function App() {
         // Ausdrücklich: Cloud-Stand übernimmt den lokalen Kontostand. Ohne Cloud-Stand bleibt alles, wie es ist.
         reconcileCloud(applyRemoteSave, { force: true }).then(r => {
           if (r.outcome !== 'ready' && r.outcome !== 'synced') { reportReconcile(r); return; }
-          if (r.applied) { offlineCatchup(); persist(); renderAll(true); showToast('Cloud-Save geladen.', 'good'); }
+          if (r.applied) { renderAll(true); showToast('Cloud-Save geladen.', 'good'); }
           else showToast(r.cloudEmpty ? 'Kein Cloud-Save gefunden – der lokale Stand bleibt.' : 'Cloud-Save nicht übernommen.', 'warn');
         }).catch(err => showError('Fehler', err?.message || err));
         return;
@@ -917,7 +922,7 @@ export default function App() {
           if (!ok) return;
           adminCall(AstraforgeAPI.updateAdminUserData(uname, payload).then(() => {
             if (uname === AstraforgeAPI.username && payload.game_save) {
-              try { applyRemoteSave(JSON.parse(payload.game_save), { force: true }); persist(); renderAll(true); } catch (_) { /* ignore */ }
+              try { applyRemoteSave(JSON.parse(payload.game_save), { force: true }); renderAll(true); } catch (_) { /* ignore */ }
             }
           }), `${uname} aktualisiert.`);
         });
@@ -1099,18 +1104,12 @@ export default function App() {
     if (willOpen) { setChatUnread(0); requestAnimationFrame(() => { if (chatMsgsRef) chatMsgsRef.scrollTop = chatMsgsRef.scrollHeight; }); }
   }
 
+  // Geladenen Stand übernehmen: Store vollständig ersetzen, Abwesenheit nachrechnen, dann speichern (store/loadedSave.js)
   function applyRemoteSave(remoteSave, options = {}) {
-    if (!remoteSave || typeof remoteSave !== 'object') return false;
-    const normalized = normalizeState(remoteSave);
-    const localLastSave = Number(state?.stats?.lastSave || 0);
-    const remoteLastSave = Number(normalized?.stats?.lastSave || 0);
-    if (!(options.force === true || remoteLastSave > localLastSave)) return false;
-    for (const k in normalized) {
-      if (k === 'stockMarket' || k === 'cache') continue;
-      setState(k, normalized[k]);
-    }
-    setState('cache', 'bonuses', computeBonuses());
-    setState('cache', 'rates', estimateRatesSnapshot());
+    const r = applyLoadedSave(remoteSave, options);
+    if (!r) return false;
+    lastTickWall = Date.now();
+    if (r.offline) reportOffline(r.offline);
     return true;
   }
 
@@ -1268,7 +1267,7 @@ export default function App() {
       }, 5000);
       cloudPollIntervalId = setInterval(() => {
         if (document.hidden) return;
-        syncFromCloud().then(r => { if (r.applied) { offlineCatchup(); renderAll(); } }).catch(() => {});
+        syncFromCloud().then(r => { if (r.applied) renderAll(); }).catch(() => {});
       }, 5 * 60 * 1000);
       mountedAt = performance.now();
       animationFrameId = requestAnimationFrame(gameLoop);
@@ -1284,7 +1283,7 @@ export default function App() {
         if (el) el.textContent = pythonStatusText();
       });
       // Versteckter Tab wird geschlossen: Stand vom Verstecken behalten, damit der nächste Start die Zeit nachholt
-      beforeUnloadHandler = () => { if (!document.hidden) saveState(); };
+      beforeUnloadHandler = () => { if (!document.hidden) saveState({ cloud: 'off' }); };
       document.addEventListener('click', appClickHandler);
       document.addEventListener('keydown', appKeydownHandler);
       window.addEventListener('beforeunload', beforeUnloadHandler);
@@ -1294,7 +1293,8 @@ export default function App() {
       function onVisibilityChange() {
         if (document.hidden) {
           if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
-          persist();
+          // Ein Speichervorgang: lokal, dann der Single-Flight-Upload (kein zweiter Hintergrund-Upload daneben)
+          persist({ cloud: 'off' });
           if (canUploadToCloud()) forceCloudSync().catch(() => {});
           armDesktopNotify();
           return;
@@ -1307,11 +1307,26 @@ export default function App() {
           if (!animationFrameId) animationFrameId = requestAnimationFrame(gameLoop);
         };
         if (ACTIVE_SLOT === GUEST_SLOT || !AstraforgeAPI.isLoggedIn()) { resume(); return; }
-        syncFromCloud().then(r => {
-          if (r.applied) lastTickWall = Math.min(Date.now(), state.stats.lastSave || Date.now());
-        }).catch(() => {}).finally(resume);
+        // Ein übernommener Stand ist schon nachgerechnet (applyRemoteSave setzt lastTickWall)
+        syncFromCloud().catch(() => {}).finally(resume);
       }
-      document.addEventListener('visibilitychange', onVisibilityChange);
+      visibilityHandler = onVisibilityChange;
+      document.addEventListener('visibilitychange', visibilityHandler);
+
+      // Anmeldung in einem anderen Tab geändert (Token, Konto): Stand dieser Identität lokal sichern, dann neu laden.
+      // Die Identität eines Seitenaufrufs ändert sich nie (lib/saveSession.js), der Reload wählt die neue.
+      let tokenAtLoad = null;
+      try { tokenAtLoad = localStorage.getItem('astraforge_token'); } catch (_) { /* ignore */ }
+      storageHandler = (e) => {
+        if (e.key !== null && e.key !== 'astraforge_token') return;
+        let current = null;
+        try { current = localStorage.getItem('astraforge_token'); } catch (_) { /* ignore */ }
+        if (current === tokenAtLoad) return;
+        saveState({ cloud: 'off' });
+        suspendSaving();
+        window.location.reload();
+      };
+      window.addEventListener('storage', storageHandler);
     }
   });
 
@@ -1324,6 +1339,8 @@ export default function App() {
     if (appInputHandler) document.removeEventListener('input', appInputHandler);
     if (pythonStatusUnsubscribe) pythonStatusUnsubscribe();
     if (beforeUnloadHandler) window.removeEventListener('beforeunload', beforeUnloadHandler);
+    if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
+    if (storageHandler) window.removeEventListener('storage', storageHandler);
     if (toastUnsubscribe) toastUnsubscribe();
     if (tooltipHandlers) {
       document.removeEventListener('mouseover', tooltipHandlers.onMouseOver);
