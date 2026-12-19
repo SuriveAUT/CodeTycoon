@@ -32,8 +32,8 @@ function createApp(env = process.env) {
     : { origin: true }
   ));
 
-  // 2 MB body cap — game saves are ~30–80 KB, 2 MB is generous headroom
-  app.use(express.json({ limit: '2mb' }));
+  // 1 MB body cap — Spielstände sind ~30–80 KB, gespeichert werden höchstens 512 KB (routes/game.js)
+  app.use(express.json({ limit: '1mb' }));
 
   // Route Handlers
   app.use('/api/auth', authRoutes);

@@ -9,7 +9,8 @@ const { makeRateLimit } = require('../lib/rateLimit');
 const { validateSave, sanitizeSave } = require('../lib/saveValidation');
 const { MIN_PASSWORD_LENGTH } = require('./auth');
 
-const MAX_SAVE_BYTES = 1.5 * 1024 * 1024;
+// Spielstände sind ~30–80 KB groß; 512 KB lassen Luft, begrenzen aber die DB-Belegung je Account (CT-N9)
+const MAX_SAVE_BYTES = 512 * 1024;
 
 // Max ~30 prestiges per real hour (generous — early game is fast)
 const MAX_PRESTIGE_PER_MS = 30 / (60 * 60 * 1000);

@@ -19,6 +19,8 @@ const usernameKey = (req) => {
   return typeof name === 'string' && name ? `user:${name.trim().toLowerCase().slice(0, 60)}` : null;
 };
 const rateLimitAuthUser = makeRateLimit(20, RATE_WINDOW_MS, usernameKey, AUTH_MSG);
+// Höchstens 20 neue Accounts je Client-IP und Tag (CT-N9; großzügig für Schulen/NAT)
+const rateLimitRegisterDaily = makeRateLimit(20, 24 * 60 * 60 * 1000, undefined, 'Zu viele neue Accounts von dieser Adresse. Bitte morgen erneut versuchen.');
 
 const RESERVED_USERNAMES = new Set([
   'admin',
@@ -105,7 +107,7 @@ function validateUsernamePolicy(username) {
   return null;
 }
 
-router.post('/register', rateLimitAuth, async (req, res) => {
+router.post('/register', rateLimitAuth, rateLimitRegisterDaily, async (req, res) => {
   const { username, password } = req.body;
 
   if (!username || !password) {
