@@ -25,7 +25,9 @@ npm run sim
 npm run sim -- --model daily --seeds 3
 ```
 
-No test or lint scripts are configured. The engine runs headless in Node; `npm run sim` is the check for pacing changes.
+`npm test` runs the node:test suites (`test/*.test.mjs` for frontend modules, `backend/test/*.test.js` for the API on a throwaway SQLite via `DB_PATH`). No lint script. The engine runs headless in Node; `npm run sim` is the check for pacing changes.
+
+Security basics (see README for env vars): `backend/lib/auth.js` is the only JWT code (fail-closed without `JWT_SECRET`, token_version checked against the DB), saves are validated by `backend/lib/saveValidation.js` (add new top-level save fields there, `test/save-schema.test.mjs` checks it against `defaultState()`), `backend/lib/securityHeaders.js` sets the CSP (no inline scripts or inline event handlers in rendered HTML), every value from another player's data is escaped before it goes into `innerHTML`.
 
 ## Architecture
 

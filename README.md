@@ -179,8 +179,11 @@ JWT-Login, Cloud-Save mit Konfliktauflösung, Leaderboard (mit Wochen-Abzeichen)
 npm install
 cd backend && npm install && cd ..
 cp .env.example .env
-npm run dev          # Frontend :5173, Backend :3005
+npm run dev          # Frontend :5173, Backend :3005 (NODE_ENV=development)
+npm test             # Tests (node:test) für Frontend-Module und Backend
 ```
+
+Ohne `JWT_SECRET` nutzt `npm run dev` einen zufälligen Schlüssel pro Prozess (Logins gelten bis zum Neustart).
 
 ### Nur Frontend
 ```bash
@@ -190,14 +193,21 @@ npm run dev          # Kein Login, kein Cloud-Save – alles lokal im Browser
 ### Production Build
 ```bash
 npm run build        # dist/ erstellen
-cd backend && npm start   # Backend serviert dist/ auf :3005
+cd backend && JWT_SECRET=… NODE_ENV=production npm start   # Backend serviert dist/ auf :3005
 ```
 
 ### Docker
 ```bash
 docker build -t codetycoon .
-docker run -p 3005:3005 codetycoon
+docker run -p 3005:3005 -e JWT_SECRET="$(openssl rand -hex 32)" -e ADMIN_USERNAME=… codetycoon
 ```
+
+**Ohne `JWT_SECRET` (mindestens 32 Zeichen) startet der Server nicht** – außer mit `NODE_ENV=development`. Den Wert
+dauerhaft setzen (z. B. in der Deploy-Umgebung); ein neuer Wert meldet alle Spieler ab.
+
+Hinter einem Reverse-Proxy (Standard-Deploy) vertraut der Server in Produktion genau **einem** Proxy-Hop
+(`TRUST_PROXY=1`), damit die IP-Rate-Limits je Client greifen. Läuft der Container ohne Proxy direkt im Internet,
+`TRUST_PROXY=false` setzen – sonst könnten Clients ihre IP per `X-Forwarded-For` selbst wählen.
 
 ## Umgebungsvariablen
 
@@ -205,7 +215,12 @@ docker run -p 3005:3005 codetycoon
 |----------|---------|-------------|
 | `VITE_API_BASE_URL` | `http://localhost:3005/api` | API-Basis-URL für das Frontend |
 | `VITE_API_TIMEOUT_MS` | `10000` | Request-Timeout in ms |
-| `JWT_SECRET` | `change_me` | Geheimnis für JWT-Signierung |
+| `JWT_SECRET` | — (Pflicht) | Geheimnis für JWT-Signierung, mindestens 32 Zeichen; ohne Wert startet der Server nur mit `NODE_ENV=development` |
+| `NODE_ENV` | — | `production` im Docker-Image; `development` über `npm run dev` |
+| `TRUST_PROXY` | `1` in Produktion, sonst aus | Anzahl Reverse-Proxies vor der App (oder Adressliste wie `loopback, 10.0.0.0/8`); `false` ohne Proxy; `true` wird abgelehnt |
+| `CSP_MODE` | `enforce` | Content-Security-Policy: `enforce`, `report-only` (Notfall) oder `off` |
+| `CSP_CONNECT_SRC` | — | Zusätzliche `connect-src`-Ziele, z. B. eine externe API aus `VITE_API_BASE_URL` |
+| `DB_PATH` | `backend/database.sqlite` | Pfad der SQLite-Datei |
 | `PORT` | `3005` | Backend-Port |
 | `ADMIN_USERNAME` | — | Benutzername mit Admin-Rechten; ohne Wert gibt es keinen Admin |
 | `MODERATOR_USERNAMES` | — | Kommagetrennte Chat-Moderatoren |
