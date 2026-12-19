@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { isAdminRow } = require('../lib/admin');
+const { accountView } = require('../lib/account');
 const { validateUsername } = require('../lib/usernamePolicy');
 const { recordWeekly } = require('../lib/community');
 const { setSavedHoldings } = require('../lib/stockMarket');
@@ -150,7 +151,7 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
         if (err2) return res.status(500).json({ error: 'Failed to save game' });
         res.json({
           message: 'Game saved successfully',
-          account: { username: row.username, flagged: Boolean(newFlagged), flagReason: newReason || '', isAdmin: Boolean(req.user.isAdmin) }
+          account: accountView({ id: userId, username: row.username, flagged: newFlagged, flag_reason: newReason }, req.user.isAdmin)
         });
         // Börsen-Depot für die Verkaufsprüfung (lib/stockMarket.js, Fund 9) auf den gespeicherten Stand setzen
         setSavedHoldings(userId, gameData.stocks);
@@ -162,20 +163,20 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
 });
 
 router.get('/load', authenticateToken, (req, res) => {
-  db.get('SELECT username, game_save, flagged, flag_reason FROM users WHERE id = ?', [req.user.id], (err, row) => {
+  db.get('SELECT id, username, game_save, flagged, flag_reason FROM users WHERE id = ?', [req.user.id], (err, row) => {
     if (err) return res.status(500).json({ error: 'Database error' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
-    const account = { username: row.username, flagged: Boolean(row.flagged), flagReason: row.flag_reason || '' };
+    const account = accountView(row, req.user.isAdmin);
     if (!row.game_save) return res.json({ gameData: null, account, message: 'No save found' });
     res.json({ gameData: JSON.parse(row.game_save), account });
   });
 });
 
 router.get('/status', authenticateToken, (req, res) => {
-  db.get('SELECT username, flagged, flag_reason FROM users WHERE id = ?', [req.user.id], (err, row) => {
+  db.get('SELECT id, username, flagged, flag_reason FROM users WHERE id = ?', [req.user.id], (err, row) => {
     if (err) return res.status(500).json({ error: 'Database error' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
-    res.json({ username: row.username, flagged: Boolean(row.flagged), flagReason: row.flag_reason || '', isAdmin: Boolean(req.user.isAdmin) });
+    res.json(accountView(row, req.user.isAdmin));
   });
 });
 

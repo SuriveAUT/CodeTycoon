@@ -88,7 +88,11 @@ function assertJwtSecret() {
 function signToken(user) {
   const tv = Number.isSafeInteger(user.token_version) ? user.token_version : 0;
   const expiresIn = isAdminRow(user) ? ADMIN_TOKEN_TTL : TOKEN_TTL;
-  return jwt.sign({ id: user.id, username: user.username, tv }, getJwtSecret(), { algorithm: ALGORITHM, expiresIn });
+  const adm = isAdminRow(user) ? 1 : 0;
+  // adm (Fix-Welle 3, Fund 5): die Rolle zum Anmeldezeitpunkt. Weicht sie später ab (ADMIN_USER_ID geändert,
+  // is_admin gesetzt/entzogen), ist das Token ungültig – ein Rollenwechsel braucht eine neue Anmeldung und damit
+  // auch die passende Lebensdauer (Admin 12 h).
+  return jwt.sign({ id: user.id, username: user.username, tv, adm }, getJwtSecret(), { algorithm: ALGORITHM, expiresIn });
 }
 
 function bearerToken(req) {
@@ -110,7 +114,8 @@ function verifyToken(req) {
   }
 }
 
-// Nutzer zum Token aus der DB: { id, username, isAdmin } oder null (Token ungültig, Account weg, Version veraltet).
+// Nutzer zum Token aus der DB: { id, username, isAdmin } oder null (Token ungültig, Account weg, Version veraltet,
+// Rolle seit der Anmeldung geändert).
 // isAdmin kommt aus users.is_admin / ADMIN_USER_ID (lib/admin.js), nie aus dem Token oder dem Namen.
 function authenticate(req) {
   const payload = verifyToken(req);
@@ -120,7 +125,10 @@ function authenticate(req) {
     db.get('SELECT id, username, token_version, is_admin FROM users WHERE id = ?', [payload.id], (err, row) => {
       if (err || !row) return resolve(null);
       if ((Number(payload.tv) || 0) !== (row.token_version || 0)) return resolve(null);
-      resolve({ id: row.id, username: row.username, isAdmin: isAdminRow(row) });
+      const isAdmin = isAdminRow(row);
+      // Token ohne adm (vor Fix-Welle 3 ausgestellt) zählt als Nicht-Admin
+      if ((Number(payload.adm) === 1) !== isAdmin) return resolve(null);
+      resolve({ id: row.id, username: row.username, isAdmin });
     });
   });
 }

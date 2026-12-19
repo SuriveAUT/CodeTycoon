@@ -16,6 +16,9 @@
 //
 // validateSave(data) liefert eine Fehlermeldung oder null; sanitizeSave(data) liefert eine bereinigte Kopie.
 
+// Mit dem Client geteilte Grenzen (src/store/gameState.js importiert dieselbe Datei, Fix-Welle 3 Fund 8)
+const { BOOST_QUEUE_MAX } = require('./sharedLimits.json');
+
 const LIMITS = Object.freeze({
   maxDepth: 12,
   maxNodes: 100_000,
@@ -150,7 +153,7 @@ const SCHEMA = obj({
   }),
   coffee: obj({ beans: count, nextBeanAt: count, used: count }),
   boost: nullable(obj({ name: str(100), effects, endsAt: count })),
-  boostQueue: arr(obj({ name: str(100), effects, duration: count }), 20),
+  boostQueue: arr(obj({ name: str(100), effects, duration: count }), BOOST_QUEUE_MAX),
   challenge: nullable(challengeId),
   challengesDone: idList,
   roadmap: obj({

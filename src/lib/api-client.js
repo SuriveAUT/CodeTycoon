@@ -8,19 +8,47 @@ export const AstraforgeAPI = {
     // Current logged-in user state
     token: localStorage.getItem('astraforge_token'),
     username: localStorage.getItem('astraforge_username'),
+    // Konto-ID: Schlüssel der lokalen Sicherung bei fehlgeschlagenem Logout-Sync (lib/logoutFlow.js)
+    userId: localStorage.getItem('astraforge_user_id'),
     flagged: localStorage.getItem('astraforge_flagged') === '1',
     flagReason: localStorage.getItem('astraforge_flag_reason') || '',
     // Only shows the admin UI; the server checks admin rights on every admin request.
     isAdmin: localStorage.getItem('astraforge_admin') === '1',
 
+    _setUserId(id) {
+        const text = String(id ?? '').trim();
+        if (!/^[1-9]\d{0,15}$/.test(text)) return;
+        this.userId = text;
+        localStorage.setItem('astraforge_user_id', text);
+    },
+
+    // Konto-ID aus dem Konto-Status, sonst aus dem eigenen Token (Nutzlast, ohne Prüfung – nur zur Zuordnung)
+    currentUserId() {
+        if (this.userId) return this.userId;
+        try {
+            const part = String(this.token || '').split('.')[1];
+            if (!part) return null;
+            const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+            const text = String(json?.id ?? '');
+            return /^[1-9]\d{0,15}$/.test(text) ? text : null;
+        } catch {
+            return null;
+        }
+    },
+
+    // Alle Konto-Antworten (Login, Save, Load, Status) haben dasselbe Format { id, username, flagged, flagReason,
+    // isAdmin } (Fix-Welle 3, Fund 6). Fehlt ein Feld trotzdem, bleibt der bisherige Wert stehen.
     _setAccountStatus(account) {
         if (!account || typeof account !== 'object') return;
+        if (account.id !== undefined) this._setUserId(account.id);
         if (account.username) {
             this.username = account.username;
             localStorage.setItem('astraforge_username', account.username);
         }
-        this.isAdmin = Boolean(account.isAdmin);
-        localStorage.setItem('astraforge_admin', this.isAdmin ? '1' : '0');
+        if (typeof account.isAdmin === 'boolean') {
+            this.isAdmin = account.isAdmin;
+            localStorage.setItem('astraforge_admin', this.isAdmin ? '1' : '0');
+        }
         this.flagged = Boolean(account.flagged);
         this.flagReason = account.flagReason || account.flag_reason || '';
         localStorage.setItem('astraforge_flagged', this.flagged ? '1' : '0');
@@ -105,6 +133,9 @@ export const AstraforgeAPI = {
         this.username = data.username;
         localStorage.setItem('astraforge_token', data.token);
         localStorage.setItem('astraforge_username', data.username);
+        this.userId = null;
+        localStorage.removeItem('astraforge_user_id');
+        this._setUserId(data.userId);
         this._setAccountStatus(data.account);
         return data;
     },
@@ -125,11 +156,13 @@ export const AstraforgeAPI = {
     logout() {
         this.token = null;
         this.username = null;
+        this.userId = null;
         this.flagged = false;
         this.flagReason = '';
         this.isAdmin = false;
         localStorage.removeItem('astraforge_token');
         localStorage.removeItem('astraforge_username');
+        localStorage.removeItem('astraforge_user_id');
         localStorage.removeItem('astraforge_flagged');
         localStorage.removeItem('astraforge_flag_reason');
         localStorage.removeItem('astraforge_admin');
@@ -245,9 +278,16 @@ export const AstraforgeAPI = {
         return this._request('/stocks/prices', 'GET');
     },
 
-    // Shared stock market: register a trade to influence next price tick
+    // Gemeinsame Börse: Handel melden, damit er den nächsten Kurs-Tick beeinflusst (Fix-Welle 3, Fund 7).
+    // Wirft nie. { status: 'local' } = Gast, nur lokal; 'confirmed' = Server hat den Kurseinfluss angenommen;
+    // 'rejected' = Server hat abgelehnt (Limit, Depot, Netz) – der lokale Handel bleibt, der Kurs aber unbeeinflusst.
     async recordStockTrade(stockId, shares, direction) {
-        if (!this.token) return; // guests can trade client-side but don't affect market
-        return this._request('/stocks/trade', 'POST', { stockId, shares, direction }).catch(() => {});
+        if (!this.token) return { status: 'local' };
+        try {
+            await this._request('/stocks/trade', 'POST', { stockId, shares, direction });
+            return { status: 'confirmed' };
+        } catch (err) {
+            return { status: 'rejected', error: err?.message || 'Server nicht erreichbar.', httpStatus: err?.status || 0 };
+        }
     },
 };

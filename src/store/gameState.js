@@ -18,6 +18,10 @@ import { MANDATES, MANDATE_STEPS } from '../data/mandates.js';
 import { getMail } from '../data/mails.js';
 import { CODE_LEVELS, getCodeTask } from '../data/codeTasks.js';
 import { emitToast } from '../lib/toast.js';
+// Gemeinsame Grenzen mit der Server-Validierung (backend/lib/saveValidation.js, Fix-Welle 3 Fund 8)
+import SHARED_LIMITS from '../../backend/lib/sharedLimits.json' with { type: 'json' };
+
+export const BOOST_QUEUE_MAX = SHARED_LIMITS.BOOST_QUEUE_MAX;
 
 export const SAVE_KEY = 'dev-tycoon-save-v1';
 export const BUY_AMOUNTS = [1, 10, 100, 'max'];
@@ -482,7 +486,7 @@ export function normalizeState(candidate) {
   if (!merged.boost || typeof merged.boost !== 'object' || Number(merged.boost.endsAt || 0) <= Date.now()) merged.boost = null;
   merged.boostQueue = (Array.isArray(merged.boostQueue) ? merged.boostQueue : [])
     .filter(q => q && typeof q.name === 'string' && q.effects && typeof q.effects === 'object' && asFiniteNumber(q.duration, 0) > 0)
-    .slice(0, 10)
+    .slice(0, BOOST_QUEUE_MAX)
     .map(q => ({
       name: q.name,
       effects: Object.fromEntries(Object.entries(q.effects).filter(([, v]) => Number.isFinite(v))),
@@ -601,6 +605,25 @@ export const [state, setState] = createStore(initial);
 
 let lastCloudSync = 0;
 
+// Sync-Sperre (Fix-Welle 3, Fund 3): Solange der Spieler über einen Konflikt zwischen lokaler Sicherung und
+// Cloud-Stand entscheidet, darf weder der Autosave noch ein anderer Pfad den Cloud-Stand überschreiben.
+// Zähler statt Flag, damit verschachtelte Sperren (Login + Konfliktdialog) sauber freigegeben werden.
+let cloudSyncLocks = 0;
+
+export function lockCloudSync() {
+  cloudSyncLocks++;
+  let released = false;
+  return function unlockCloudSync() {
+    if (released) return;
+    released = true;
+    cloudSyncLocks = Math.max(0, cloudSyncLocks - 1);
+  };
+}
+
+export function isCloudSyncLocked() {
+  return cloudSyncLocks > 0;
+}
+
 export function snapshotState() {
   const snapshot = JSON.parse(JSON.stringify(state));
   delete snapshot.stockMarket;
@@ -608,13 +631,24 @@ export function snapshotState() {
   return snapshot;
 }
 
+// Gibt zurück, ob der lokale Stand bestätigt geschrieben wurde (Fix-Welle 3, Fund 4): Speicher voll oder gesperrt
+// liefert false statt den Fehler zu verschlucken. Die Cloud-Synchronisation läuft davon unabhängig im Hintergrund.
 export function saveState() {
+  let localOk = false;
   try {
     setState('stats', 'lastSave', Date.now());
     const snapshot = snapshotState();
     const storage = safeStorage();
-    if (storage) storage.setItem(SAVE_KEY, JSON.stringify(snapshot));
-    if (AstraforgeAPI.isLoggedIn()) {
+    if (storage) {
+      const raw = JSON.stringify(snapshot);
+      try {
+        storage.setItem(SAVE_KEY, raw);
+        localOk = storage.getItem(SAVE_KEY) === raw;
+      } catch (e) {
+        console.warn('Could not save locally', e);
+      }
+    }
+    if (AstraforgeAPI.isLoggedIn() && !isCloudSyncLocked()) {
       const now = Date.now();
       if (now - lastCloudSync > 30000) {
         AstraforgeAPI.saveGame(snapshot).catch(e => {
@@ -628,13 +662,16 @@ export function saveState() {
   } catch (e) {
     console.warn('Could not save', e);
   }
+  return localOk;
 }
 
-export function forceCloudSync() {
-  if (AstraforgeAPI.isLoggedIn()) {
-    return AstraforgeAPI.saveGame(snapshotState()).then(() => { lastCloudSync = Date.now(); });
+// bypassLock nur für den Upload, den der Spieler im Konfliktdialog ausdrücklich gewählt hat
+export function forceCloudSync({ bypassLock = false } = {}) {
+  if (!AstraforgeAPI.isLoggedIn()) return Promise.resolve();
+  if (isCloudSyncLocked() && !bypassLock) {
+    return Promise.reject(new Error('Cloud-Sync ist gesperrt, bis du über den lokalen Spielstand entschieden hast.'));
   }
-  return Promise.resolve();
+  return AstraforgeAPI.saveGame(snapshotState()).then(() => { lastCloudSync = Date.now(); });
 }
 
 // --- Helpers ---

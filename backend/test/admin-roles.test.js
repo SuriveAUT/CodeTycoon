@@ -61,14 +61,57 @@ test('Admin nur per Provisionierung (DB-Flag an der ID); Admin-Token lebt höchs
   assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: normal.token })).status, 403);
 });
 
-test('ADMIN_USER_ID in der Umgebung macht genau dieses Konto zum Admin', async () => {
+test('ADMIN_USER_ID macht genau dieses Konto zum Admin – aber erst nach neuer Anmeldung mit 12-h-Token', async () => {
   const u = await ctx.createUser('envchef');
   assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: u.token })).status, 403);
   process.env.ADMIN_USER_ID = String(u.id);
   try {
-    assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: u.token })).status, 200);
+    // Fix-Welle 3, Fund 5: die bestehende 7-Tage-Sitzung wird nicht still zum Admin, sondern ungültig
+    assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: u.token })).status, 401);
+    assert.equal((await ctx.api('GET', '/api/game/status', { token: u.token })).status, 401);
+    const l = await login('envchef');
+    assert.equal(l.status, 200);
+    assert.equal(l.json.account.isAdmin, true);
+    const { exp, iat } = jwt.decode(l.json.token);
+    assert.ok(exp - iat <= 12 * 3600, `Admin-Token gilt ${exp - iat}s`);
+    assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: l.json.token })).status, 200);
+    // und zurück: Rolle entzogen -> Admin-Token ungültig
+    delete process.env.ADMIN_USER_ID;
+    assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: l.json.token })).status, 401);
   } finally {
     delete process.env.ADMIN_USER_ID;
+  }
+});
+
+test('is_admin direkt in der DB gesetzt: alte Nicht-Admin-Sitzung wird ungültig statt Admin', async () => {
+  const u = await ctx.createUser('dbchef');
+  await dbRun('UPDATE users SET is_admin = 1 WHERE id = ?', [u.id]);
+  assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: u.token })).status, 401);
+  const l = await login('dbchef');
+  assert.equal((await ctx.api('GET', '/api/game/admin/flagged', { token: l.json.token })).status, 200);
+});
+
+// ── Fix-Welle 3, Fund 6 ────────────────────────────────────────────────────
+test('Login, Save, Load und Status liefern dasselbe Konto-Format (inkl. isAdmin und id)', async () => {
+  const { ACCOUNT_FIELDS } = require('../lib/account');
+  const admin = await ctx.createAdmin('FormatChefin');
+  const user = await ctx.createUser('formatnormalo');
+  for (const [who, isAdmin] of [[admin, true], [user, false]]) {
+    const l = await login(who.username);
+    const token = l.json.token;
+    const gameData = structuredClone(require('./fixtures/client-saves.json').early);
+    gameData.stats.lastSave = Date.now();
+    const save = await ctx.api('POST', '/api/game/save', { token, body: { gameData } });
+    assert.equal(save.status, 200, save.text);
+    const load = await ctx.api('GET', '/api/game/load', { token });
+    const status = await ctx.api('GET', '/api/game/status', { token });
+    assert.equal(load.status, 200, load.text);
+    const views = { login: l.json.account, save: save.json.account, load: load.json.account, status: status.json };
+    for (const [where, acc] of Object.entries(views)) {
+      assert.deepEqual(Object.keys(acc).sort(), [...ACCOUNT_FIELDS].sort(), `${who.username}/${where}: ${JSON.stringify(acc)}`);
+      assert.equal(acc.isAdmin, isAdmin, `${who.username}/${where}.isAdmin`);
+      assert.equal(acc.id, who.id, `${who.username}/${where}.id`);
+    }
   }
 });
 

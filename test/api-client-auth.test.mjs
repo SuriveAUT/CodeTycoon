@@ -50,3 +50,35 @@ test('revokeSession ruft POST /auth/logout mit dem Token auf', async () => {
   assert.equal(calls[0].method, 'POST');
   assert.equal(calls[0].auth, 'Bearer tok');
 });
+
+// Fix-Welle 3, Fund 6: /game/load ohne isAdmin hat die Admin-Ansicht abgeschaltet. Das Konto-Format ist jetzt überall
+// gleich; der Client setzt fehlende Felder trotzdem nicht mehr auf false.
+test('loadGame übernimmt isAdmin und Konto-ID aus dem einheitlichen Konto-Format', async () => {
+  loginLocally();
+  AstraforgeAPI.isAdmin = false;
+  respond(200, { gameData: null, account: { id: 5, username: 'spieler', flagged: false, flagReason: '', isAdmin: true } });
+  await AstraforgeAPI.loadGame();
+  assert.equal(AstraforgeAPI.isAdmin, true);
+  assert.equal(AstraforgeAPI.currentUserId(), '5');
+  // ältere Antwort ohne isAdmin: Wert bleibt stehen statt auf false zu fallen
+  respond(200, { gameData: null, account: { username: 'spieler', flagged: false, flagReason: '' } });
+  await AstraforgeAPI.loadGame();
+  assert.equal(AstraforgeAPI.isAdmin, true);
+});
+
+test('Konto-ID: aus Login, sonst aus dem eigenen Token; Kontowechsel und Logout räumen sie weg', async () => {
+  respond(200, { token: 'tokA', userId: 11, username: 'anna', account: { id: 11, username: 'anna', flagged: false, flagReason: '', isAdmin: false } });
+  await AstraforgeAPI.login('anna', 'pw');
+  assert.equal(AstraforgeAPI.currentUserId(), '11');
+  respond(200, { token: 'tokB', userId: 12, username: 'bert', account: { id: 12, username: 'bert', flagged: false, flagReason: '', isAdmin: false } });
+  await AstraforgeAPI.login('bert', 'pw');
+  assert.equal(AstraforgeAPI.currentUserId(), '12');
+  AstraforgeAPI.logout();
+  assert.equal(AstraforgeAPI.currentUserId(), null);
+  assert.equal(localStorage.getItem('astraforge_user_id'), null);
+  // Sitzung von vor diesem Update (keine ID gespeichert): ID aus der Token-Nutzlast
+  const payload = Buffer.from(JSON.stringify({ id: 42, tv: 0 })).toString('base64url');
+  AstraforgeAPI.token = `h.${payload}.s`;
+  assert.equal(AstraforgeAPI.currentUserId(), '42');
+  AstraforgeAPI.token = null;
+});

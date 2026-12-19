@@ -1375,6 +1375,23 @@ function renderStockCard(stock) {
   </article>`;
 }
 
+// Letzter Handel (Fix-Welle 3, Fund 7): lokal gebucht ist nicht gleich Kurseinfluss bestätigt
+const TRADE_STATUS_TEXT = {
+  local: ['muted', 'Nur lokal gebucht – als Gast beeinflusst dein Handel den gemeinsamen Kurs nicht.'],
+  pending: ['muted', 'Lokal gebucht · Kurseinfluss wird an den Server gemeldet …'],
+  confirmed: ['good', 'Lokal gebucht · Kurseinfluss vom Server bestätigt.'],
+  rejected: ['bad', 'Lokal gebucht · Kurseinfluss vom Server abgelehnt – der gemeinsame Kurs bleibt unverändert.'],
+};
+function renderTradeStatus() {
+  const t = state.stockMarket?.lastTrade;
+  if (!t || !TRADE_STATUS_TEXT[t.status]) return '';
+  const [cls, text] = TRADE_STATUS_TEXT[t.status];
+  const stock = STOCKS.find(st => st.id === t.stockId);
+  const what = `${fmt(safeNum(t.shares))} × ${escapeHtml(stock?.name || '')} ${t.direction === 'sell' ? 'verkauft' : 'gekauft'}`;
+  const reason = t.status === 'rejected' && t.error ? ` <span class="muted">(${escapeHtml(t.error)})</span>` : '';
+  return `<section class="panel tight" data-trade-status="${escapeHtml(t.status)}"><p class="small"><strong>Letzter Handel:</strong> ${what}. <span class="${cls}">${escapeHtml(text)}</span>${reason}</p></section>`;
+}
+
 function renderMarket() {
   if (!hasTech('freelance_platform')) {
     return `<section class="panel">${emptyState('lock', 'Börse gesperrt', 'Schalte „Upwork Account“ in der Forschung frei, um Aktien zu handeln.')}</section>`;
@@ -1388,6 +1405,7 @@ function renderMarket() {
       ${kpi('Kurs-Update', nextUpdate === null ? 'Verbinde…' : fmtSec(nextUpdate / 1000), '<span class="live">LIVE</span> serverbasiert, alle Spieler')}
       ${kpi('Dividenden', Object.keys(dividends).length ? Object.entries(dividends).map(([res, v]) => `<span class="res-${res}">+${Math.round(v * 100)}%</span>`).join(' · ') : '–', 'Produktionsbonus aus Aktien')}
     </div></section>
+    ${renderTradeStatus()}
     <section class="panel"><div class="panel-head"><div><div class="eyebrow">Ressourcen-Börse</div><h3>${getIcon('market')} Aktien</h3><div class="sub">Kaufe mit Revenue. Jede Aktie erhöht die Produktion ihrer Ressource um ${(DIVIDEND_PER_SHARE * 100).toFixed(2)}% (max. +${Math.round(MAX_DIVIDEND_BONUS * 100)}%). Kurse schwanken täglich und steigen, wenn viele Spieler kaufen; sie skalieren mit deiner höchsten Tech-Stufe. Das Depot gilt für den laufenden Run.</div></div></div>
       <div class="grid-auto">${STOCKS.map(renderStockCard).join('')}</div>
     </section>`;

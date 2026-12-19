@@ -1,5 +1,5 @@
 // daily.js – Tages-Loop: Daily Standup (Login-Streak), Tages-Tickets (3 von 5) und Kaffee (reift in Echtzeit).
-import { state, setState, add, log, isTechUnlocked } from '../store/gameState.js';
+import { state, setState, add, log, isTechUnlocked, BOOST_QUEUE_MAX } from '../store/gameState.js';
 import { currentBonuses, currentRates } from '../store/bonuses.js';
 import { QUESTS } from '../data/quests.js';
 import { RESOURCE_LABELS } from '../data/misc.js';
@@ -54,7 +54,10 @@ export function rewardText(reward) {
 // neue in state.boostQueue und startet danach (engine/tick.js). Gibt true zurück, wenn er sofort läuft.
 export function setBoost(boost, now = Date.now()) {
   if (state.boost && state.boost.endsAt > now) {
-    setState('boostQueue', [...(state.boostQueue || []), { name: boost.name, effects: { ...boost.effects }, duration: boost.duration }]);
+    // Warteschlange nie über die Server-Grenze wachsen lassen, sonst lehnt der Server jeden weiteren Save ab
+    const queue = state.boostQueue || [];
+    if (queue.length >= BOOST_QUEUE_MAX) return false;
+    setState('boostQueue', [...queue, { name: boost.name, effects: { ...boost.effects }, duration: boost.duration }]);
     return false;
   }
   setState('boost', { name: boost.name, effects: { ...boost.effects }, endsAt: now + boost.duration });

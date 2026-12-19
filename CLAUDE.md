@@ -27,7 +27,7 @@ npm run sim -- --model daily --seeds 3
 
 `npm test` runs the node:test suites (`test/*.test.mjs` for frontend modules, `backend/test/*.test.js` for the API on a throwaway SQLite via `DB_PATH`). No lint script. The engine runs headless in Node; `npm run sim` is the check for pacing changes.
 
-Security basics (see README for env vars): `backend/lib/auth.js` is the only JWT code (fail-closed without `JWT_SECRET`, token_version checked against the DB), saves are validated by `backend/lib/saveValidation.js` (add new top-level save fields there, `test/save-schema.test.mjs` checks it against `defaultState()`), `backend/lib/securityHeaders.js` sets the CSP (no inline scripts or inline event handlers in rendered HTML), every value from another player's data is escaped before it goes into `innerHTML`.
+Security basics (see README for env vars): `backend/lib/auth.js` is the only JWT code (fail-closed without `JWT_SECRET`, token_version checked against the DB), saves are validated by `backend/lib/saveValidation.js` (add new top-level save fields there, `test/save-schema.test.mjs` checks it against `defaultState()`), `backend/lib/securityHeaders.js` sets the CSP (no inline scripts or inline event handlers in rendered HTML), every value from another player's data is escaped before it goes into `innerHTML`. Limits shared by client and server live in `backend/lib/sharedLimits.json` (imported by `gameState.js` and `saveValidation.js`). Logout with a failed cloud save stores a verified per-account backup (`src/lib/logoutFlow.js`, key `codetycoon_account_backup:<userId>`); while the player decides about it, `lockCloudSync()` blocks every upload. Tokens carry the role (`adm`); a role change needs a new login.
 
 ## Architecture
 

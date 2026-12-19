@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { isAdminRow } = require('../lib/admin');
+const { accountView } = require('../lib/account');
 const { signToken, requireAuth } = require('../lib/auth');
 const { validateUsernamePolicy } = require('../lib/usernamePolicy');
 
@@ -83,7 +84,7 @@ router.post('/login', rateLimitAuth, rateLimitAuthUser, (req, res) => {
       token,
       userId: user.id,
       username: user.username,
-      account: { flagged: Boolean(user.flagged), flagReason: user.flag_reason || '', isAdmin: isAdminRow(user) }
+      account: accountView(user, isAdminRow(user))
     });
   });
 });

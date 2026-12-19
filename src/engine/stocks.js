@@ -79,7 +79,26 @@ export function getOwnedShares(stockId) {
   return state.stocks?.[stockId] || 0;
 }
 
-export function buyStock(stockId, rawShares) {
+// Lokaler Handel und Kurseinfluss sind getrennt (Fix-Welle 3, Fund 7): der Handel wird sofort lokal gebucht, den
+// Kurseinfluss bestätigt erst der Server. state.stockMarket.lastTrade (nicht im Spielstand) zeigt beides im Börsen-Tab,
+// onReport bekommt das Ergebnis der Server-Meldung ({ status: 'local' | 'confirmed' | 'rejected', error? }).
+let tradeSeq = 0;
+function reportTrade(stockId, shares, direction, onReport) {
+  const seq = ++tradeSeq;
+  const base = { seq, stockId, shares, direction, at: Date.now() };
+  setState('stockMarket', 'lastTrade', { ...base, status: AstraforgeAPI.isLoggedIn() ? 'pending' : 'local' });
+  return Promise.resolve(AstraforgeAPI.recordStockTrade(stockId, shares, direction))
+    .catch(err => ({ status: 'rejected', error: err?.message || String(err) }))
+    .then(result => {
+      const report = { status: result?.status || 'rejected', error: result?.error || '' };
+      // Ältere Meldungen überschreiben die Anzeige eines neueren Handels nicht
+      if (state.stockMarket?.lastTrade?.seq === seq) setState('stockMarket', 'lastTrade', { ...base, ...report });
+      if (typeof onReport === 'function') onReport({ ...base, ...report });
+      return report;
+    });
+}
+
+export function buyStock(stockId, rawShares, onReport) {
   const stock = STOCKS.find(s => s.id === stockId);
   const shares = clampShares(rawShares);
   if (!stock || shares <= 0) return false;
@@ -89,12 +108,11 @@ export function buyStock(stockId, rawShares) {
   setState('resources', 'energy', Math.max(0, (state.resources.energy || 0) - totalCost));
   setState('stocks', stockId, getOwnedShares(stockId) + shares);
   setState('stats', 'stockTrades', (state.stats.stockTrades || 0) + 1);
-  // Report to backend so the trade influences the next global price tick
-  AstraforgeAPI.recordStockTrade(stockId, shares, 'buy');
+  reportTrade(stockId, shares, 'buy', onReport);
   return true;
 }
 
-export function sellStock(stockId, shares) {
+export function sellStock(stockId, shares, onReport) {
   const stock = STOCKS.find(s => s.id === stockId);
   if (!stock) return false;
   const owned = getOwnedShares(stockId);
@@ -105,7 +123,7 @@ export function sellStock(stockId, shares) {
   setState('stocks', stockId, owned - toSell);
   setState('stats', 'stockTrades', (state.stats.stockTrades || 0) + 1);
   setState('resources', 'energy', (state.resources.energy || 0) + revenue);
-  AstraforgeAPI.recordStockTrade(stockId, toSell, 'sell');
+  reportTrade(stockId, toSell, 'sell', onReport);
   return true;
 }
 

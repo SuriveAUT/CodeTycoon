@@ -1,5 +1,5 @@
 import { onMount, onCleanup, createSignal } from 'solid-js';
-import { state, setState, saveState, log as gameLog, SAVE_KEY, normalizeState, hadLocalSave, totalBuildings, techCount, projectCount, forceCloudSync, snapshotState, getTech, BUY_AMOUNTS } from '../store/gameState.js';
+import { state, setState, saveState, log as gameLog, SAVE_KEY, normalizeState, hadLocalSave, totalBuildings, techCount, projectCount, forceCloudSync, snapshotState, getTech, BUY_AMOUNTS, lockCloudSync, isCloudSyncLocked } from '../store/gameState.js';
 import { computeBonuses, estimateRatesSnapshot, currentBonuses, currentRates, clickValue } from '../store/bonuses.js';
 import { processTick } from '../engine/tick.js';
 import { simulateOffline } from '../engine/offline.js';
@@ -13,7 +13,7 @@ import { autoExpeditions } from '../engine/automation.js';
 import { clickCyberEvent } from '../engine/cyberEvents.js';
 import { renderTabContent, renderNav, renderTopbar, renderSidebarFoot, renderCyberEventOverlay, renderKeepReset, doctrineCard, challengeGoalText, setAdminUsers, setAdminSelectedUser, collectAdminSaveEdits, TABS, VALID_TABS, navBadges } from './renderers.js';
 import { AstraforgeAPI } from '../lib/api-client.js';
-import { logoutWithCloudSync, hasPendingLocalBackup, clearLocalBackupPending } from '../lib/logoutFlow.js';
+import { logoutWithCloudSync, resolveAccountBackup, hasAccountBackup } from '../lib/logoutFlow.js';
 import { RESOURCES, RESOURCE_LABELS } from '../data/misc.js';
 import { fmt, fmtSec, fmtRate, rand } from '../lib/format.js';
 import { escapeHtml } from '../lib/sanitize.js';
@@ -174,6 +174,14 @@ export default function App() {
     setTimeout(() => el.remove(), long ? 7000 : 3300);
   }
 
+  // Server hat den Kurseinfluss eines (lokal gebuchten) Handels abgelehnt (Fix-Welle 3, Fund 7)
+  function onTradeReport(report) {
+    if (report.status === 'rejected') {
+      showToast(`Handel nur lokal gebucht – der Server hat den Kurseinfluss abgelehnt: ${report.error || 'unbekannter Fehler'}`, 'bad', true);
+    }
+    if (state.selectedTab === 'market') renderAll(true);
+  }
+
   function hasMeaningfulLocalProgress() {
     return hadLocalSave && (
       Number(state.stats?.lifetime || 0) > 30 || Number(state.stats?.manualClicks || 0) > 0
@@ -187,12 +195,50 @@ export default function App() {
     localStorage.removeItem(SAVE_KEY);
     window.location.reload();
   }
-  // Logout ohne erfolgreichen Cloud-Save (Fund 2): aktuellen Stand lokal sichern, dann neu laden
-  function reloadKeepingLocalSave() {
-    if (autosaveIntervalId) { clearInterval(autosaveIntervalId); autosaveIntervalId = null; }
-    saveState();
-    if (beforeUnloadHandler) { window.removeEventListener('beforeunload', beforeUnloadHandler); beforeUnloadHandler = null; }
-    window.location.reload();
+
+  function exportText(save) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+  }
+  function downloadSave(save) {
+    const blob = new Blob([JSON.stringify(save)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `codetycoon-spielstand-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  // Lokale Sicherung ließ sich nicht schreiben (Speicher voll/gesperrt, Fix-Welle 3 Fund 4): kein Reload, kein
+  // Abmelden – stattdessen den Stand zum Mitnehmen anbieten
+  async function offerSaveExport(err, save) {
+    const text = exportText(save);
+    const choice = await showModal('Spielstand nicht gesichert',
+      `<p>Dein Spielstand ließ sich weder in der Cloud noch auf diesem Gerät sichern:</p><p class="muted small">${escapeHtml(err?.message || String(err))}</p><p>Du bleibst angemeldet und das Spiel wird nicht neu geladen. Lade den Stand herunter oder kopiere den Text (Import unter Account), bevor du den Tab schließt.</p><textarea class="input" readonly style="height:100px;font-size:11px;margin-top:8px">${escapeHtml(text)}</textarea>`,
+      [{ label: 'Schließen', action: 'cancel' }, { label: 'Herunterladen', action: 'download', cls: 'primary' }]);
+    if (choice === 'download') downloadSave(save);
+  }
+
+  // Lokale Sicherung eines fehlgeschlagenen Logout-Syncs für dieses Konto auflösen (Fix-Welle 3, Funde 1–3).
+  // Nur ein ausdrückliches „Lokal behalten & hochladen“ lädt hoch; während der Frage ist der Cloud-Sync gesperrt.
+  function resolveBackupFor(userId, applyCloud, applyDeferred) {
+    return resolveAccountBackup({
+      userId,
+      lockSync: lockCloudSync,
+      ask: (entry) => showModal('Lokaler Stand nicht in der Cloud',
+        `<p>Beim letzten Abmelden konnte dein Fortschritt nicht in der Cloud gesichert werden (${escapeHtml(new Date(Number(entry.at) || Date.now()).toLocaleString('de-AT'))}). Er liegt noch auf diesem Gerät.</p><p>Lokalen Stand behalten und hochladen oder den (älteren) Cloud-Stand laden? „Später“ lässt beides unverändert.</p>`,
+        [{ label: 'Später', action: 'cancel' }, { label: 'Cloud-Stand laden', action: 'cloud', cls: 'danger' }, { label: 'Lokal behalten & hochladen', action: 'local', cls: 'primary' }]),
+      applyLocal: (save) => { if (applyRemoteSave(save, { force: true })) saveState(); },
+      uploadLocal: () => forceCloudSync({ bypassLock: true }),
+      applyCloud,
+      applyDeferred,
+    }).then(r => {
+      if (r.outcome === 'uploaded-local') { gameLog('Lokaler Stand hochgeladen.'); showToast('Lokaler Stand hochgeladen.', 'good'); }
+      else if (r.outcome === 'upload-failed') showError('Hochladen fehlgeschlagen – die Sicherung bleibt auf diesem Gerät', r.error?.message || r.error);
+      else if (r.outcome === 'deferred') showToast('Lokale Sicherung bleibt erhalten – das Spiel fragt beim nächsten Start erneut.', 'warn', true);
+      return r;
+    });
   }
 
   // ── Offline-Fortschritt ──
@@ -640,8 +686,8 @@ export default function App() {
         return;
       case 'equip-chip': equipChip(id); done(); return;
       case 'unequip-chip': unequipChip(id); done(); return;
-      case 'buy-stock': buyStock(id, Number(btn.dataset.shares || 1)); done(); return;
-      case 'sell-stock': sellStock(id, Number(btn.dataset.shares || 1)); done(); return;
+      case 'buy-stock': buyStock(id, Number(btn.dataset.shares || 1), onTradeReport); done(); return;
+      case 'sell-stock': sellStock(id, Number(btn.dataset.shares || 1), onTradeReport); done(); return;
       case 'export-save': {
         const text = btoa(unescape(encodeURIComponent(JSON.stringify(snapshotState()))));
         navigator.clipboard?.writeText(text).then(() => showToast('Spielstand in Zwischenablage kopiert.', 'good')).catch(() => {
@@ -700,40 +746,36 @@ export default function App() {
         const u = document.getElementById('auth-user')?.value?.trim();
         const p = document.getElementById('auth-pass')?.value;
         if (!u || !p) { showToast('Name und Passwort eingeben.', 'warn'); return; }
+        // Ab dem Moment, in dem das Token gesetzt wird, bis Cloud-Stand bzw. Konfliktentscheidung feststehen, darf
+        // der Autosave nichts hochladen (Fix-Welle 3, Fund 3)
+        const unlockLogin = lockCloudSync();
         AstraforgeAPI.login(u, p).then(() => {
           gameLog('Eingeloggt.');
-          return AstraforgeAPI.loadGame().then(async res => {
-            // Beim letzten Logout ließ sich der Stand dieses Accounts nicht hochladen (Fund 2): nicht stillschweigend
-            // mit dem älteren Cloud-Stand überschreiben, sondern fragen
-            if (hasPendingLocalBackup(AstraforgeAPI.username) && hasMeaningfulLocalProgress()) {
-              const choice = await showModal('Lokaler Stand nicht in der Cloud',
-                '<p>Beim letzten Abmelden konnte dein Fortschritt nicht in der Cloud gesichert werden. Er liegt noch auf diesem Gerät.</p><p>Lokalen Stand behalten und hochladen oder den (älteren) Cloud-Stand laden?</p>',
-                [{ label: 'Cloud-Stand laden', action: 'cloud', cls: 'danger' }, { label: 'Lokal behalten & hochladen', action: 'local', cls: 'primary' }]);
-              if (choice !== 'cloud') {
-                await forceCloudSync().then(() => { clearLocalBackupPending(); gameLog('Lokaler Stand hochgeladen.'); })
-                  .catch(err => showError('Hochladen fehlgeschlagen – der Stand bleibt lokal', err?.message || err));
-                return;
-              }
-            }
-            clearLocalBackupPending();
+          return AstraforgeAPI.loadGame().then(res => resolveBackupFor(AstraforgeAPI.currentUserId(), () => {
             if (res?.gameData && applyRemoteSave(res.gameData, { force: true })) { gameLog('Cloud-Save geladen.'); saveState(); }
-          }).catch(err => console.warn('Cloud-Save nach Login nicht geladen', err)).finally(() => { renderAll(true); refreshLeaderboard(); syncCommunity(); showToast(`Willkommen, ${u}!`, 'good'); });
-        }).catch(err => showError('Login fehlgeschlagen', err));
+          })).catch(err => console.warn('Cloud-Save nach Login nicht geladen', err)).finally(() => { unlockLogin(); renderAll(true); refreshLeaderboard(); syncCommunity(); showToast(`Willkommen, ${u}!`, 'good'); });
+        }).catch(err => { unlockLogin(); showError('Login fehlgeschlagen', err); });
         return;
       }
       case 'auth-logout':
-        // Lokalen Stand nur löschen, wenn der letzte Cloud-Save angenommen wurde (Fix-Welle 2, Fund 2)
+        // Lokalen Stand nur löschen, wenn der letzte Cloud-Save angenommen wurde (Fix-Welle 2 Fund 2). Sonst wird er
+        // als Sicherung unter der Konto-ID abgelegt (Fix-Welle 3 Fund 1), bestätigt oder exportiert (Fund 4).
         logoutWithCloudSync({
+          userId: AstraforgeAPI.currentUserId(),
           username: AstraforgeAPI.username,
           syncCloud: () => forceCloudSync(),
           askOnSyncFailure: (err) => showModal('Cloud-Speichern fehlgeschlagen',
-            `<p>Dein Spielstand konnte nicht in der Cloud gesichert werden:</p><p class="muted small">${escapeHtml(err?.message || String(err))}</p><p>Er bleibt auf diesem Gerät gespeichert. Beim nächsten Login fragt das Spiel, ob er hochgeladen werden soll.</p>`,
+            `<p>Dein Spielstand konnte nicht in der Cloud gesichert werden:</p><p class="muted small">${escapeHtml(err?.message || String(err))}</p><p>Er wird auf diesem Gerät für dein Konto gesichert. Beim nächsten Login fragt das Spiel, ob er hochgeladen werden soll.</p>`,
             [{ label: 'Angemeldet bleiben', action: 'cancel' }, { label: 'Abmelden, lokal behalten', action: 'keep', cls: 'danger' }]),
+          snapshot: () => snapshotState(),
+          offerExport: offerSaveExport,
           revokeSession: () => AstraforgeAPI.revokeSession(),
           logoutLocal: () => AstraforgeAPI.logout(),
           wipeLocalSaveAndReload: reloadWithoutLocalSave,
-          keepLocalSaveAndReload: reloadKeepingLocalSave,
-        }).then(r => { if (r.outcome === 'cancelled') showToast('Abmelden abgebrochen – du bist weiter angemeldet.', 'warn'); });
+        }).then(r => {
+          if (r.outcome === 'cancelled') showToast('Abmelden abgebrochen – du bist weiter angemeldet.', 'warn');
+          else if (r.outcome === 'backup-failed') showToast('Nicht abgemeldet: der Spielstand ließ sich nicht sichern.', 'bad', true);
+        });
         return;
       case 'force-sync':
         forceCloudSync().then(() => showToast('In der Cloud gespeichert.', 'good')).catch(err => showError('Sync-Fehler', err));
@@ -1090,7 +1132,17 @@ export default function App() {
     } else if (AstraforgeAPI.isLoggedIn()) {
       AstraforgeAPI.loadGame().then(res => {
         if (res?.gameData && applyRemoteSave(res.gameData, { force: !hadLocalSave })) gameLog('Cloud-Save geladen.');
-      }).catch(err => console.warn('Cloud-Save nicht lesbar', err)).finally(finishMount);
+      }).catch(err => console.warn('Cloud-Save nicht lesbar', err)).finally(() => {
+        // Offene Sicherung dieses Kontos (z. B. nach „Später“): vor dem ersten Autosave sperren, dann fragen
+        const pendingBackup = hasAccountBackup(AstraforgeAPI.currentUserId());
+        const unlockMount = pendingBackup ? lockCloudSync() : null;
+        finishMount();
+        if (pendingBackup) {
+          resolveBackupFor(AstraforgeAPI.currentUserId(), () => AstraforgeAPI.loadGame().then(res => {
+            if (res?.gameData && applyRemoteSave(res.gameData, { force: true })) { gameLog('Cloud-Save geladen.'); saveState(); }
+          }), () => {}).catch(err => console.warn('Lokale Sicherung nicht aufgelöst', err)).finally(() => { unlockMount(); renderAll(true); });
+        }
+      });
     } else finishMount();
 
     function finishMount() {
@@ -1125,7 +1177,7 @@ export default function App() {
       // Im versteckten Tab ruht das Spiel: nicht speichern, sonst rückt lastSave ohne Fortschritt vor
       autosaveIntervalId = setInterval(() => { if (!document.hidden && Date.now() - state.stats.lastSave > 10000) saveState(); }, 5000);
       cloudPollIntervalId = setInterval(() => {
-        if (document.hidden || !AstraforgeAPI.isLoggedIn()) return;
+        if (document.hidden || !AstraforgeAPI.isLoggedIn() || isCloudSyncLocked()) return;
         AstraforgeAPI.loadGame().then(res => {
           if (res?.gameData && applyRemoteSave(res.gameData, { force: false })) { offlineCatchup(); renderAll(); gameLog('Cloud-Save synchronisiert (anderes Gerät).'); }
         }).catch(() => {});
@@ -1166,7 +1218,7 @@ export default function App() {
           lastFrame = performance.now();
           if (!animationFrameId) animationFrameId = requestAnimationFrame(gameLoop);
         };
-        if (!AstraforgeAPI.isLoggedIn()) { resume(); return; }
+        if (!AstraforgeAPI.isLoggedIn() || isCloudSyncLocked()) { resume(); return; }
         AstraforgeAPI.loadGame().then(res => {
           if (res?.gameData && applyRemoteSave(res.gameData, { force: false })) {
             lastTickWall = Math.min(Date.now(), state.stats.lastSave || Date.now());
