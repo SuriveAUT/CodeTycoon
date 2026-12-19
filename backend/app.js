@@ -16,7 +16,7 @@ function createApp(env = process.env) {
   const app = express();
 
   // Client-IP hinter dem Reverse-Proxy (lib/proxy.js) – Grundlage aller IP-Rate-Limits
-  app.set('trust proxy', parseTrustProxy(env.TRUST_PROXY, env.NODE_ENV));
+  app.set('trust proxy', parseTrustProxy(env.TRUST_PROXY));
   app.disable('x-powered-by');
 
   // Sicherheits-Header und CSP für alle Antworten (lib/securityHeaders.js, CT-N6)
