@@ -74,6 +74,20 @@ test('Angriffe aus dem Audit werden abgewiesen', () => {
     'zu langer Text': (s) => { s.log = [{ text: 'a'.repeat(5000), time: 1 }]; },
     'zu tief verschachtelt': (s) => { let o = {}; s.coding = o; for (let i = 0; i < 30; i++) { o.a = {}; o = o.a; } },
     'stats kein Objekt': (s) => { s.stats = 'x'; },
+    // Fix-Welle 2: verschachtelte Allowlist – Werte, die der Renderer anzeigt
+    'HTML als Standort-Level': (s) => { s.colonies = [{ id: 'c1', name: 'A', world: 'barren', focus: 'science', level: '<img src=x onerror=alert(1)>', stability: 100 }]; },
+    'HTML als Standort-ID': (s) => { s.colonies = [{ id: '"><svg onload=x>', name: 'A', world: 'barren', focus: 'science', level: 1, stability: 100 }]; },
+    'HTML als Welt-ID': (s) => { s.colonies = [{ id: 'c1', name: 'A', world: '<b>', focus: 'science', level: 1, stability: 100 }]; },
+    'String als Event-Effekt': (s) => { s.event = { name: 'X', desc: 'Y', duration: 1, effects: { allMult: '<script>' } }; },
+    'Event-Dauer als Text': (s) => { s.event = { name: 'X', desc: 'Y', duration: '1"><img>', effects: {} }; },
+    'Cyber-Event mit HTML-Farbe': (s) => { s.cyberEvent = { id: 'x', name: 'X', desc: 'Y', type: 'passive', color: 'x" onmouseover="1', icon: '!', clicksDone: 0, startedAt: 1, endsAt: 2 }; },
+    'Sprint als Objekt': (s) => { s.challenge = { id: 'sp_manual' }; },
+    'Sprint-ID mit HTML': (s) => { s.challenge = '<img src=x>'; },
+    'Auftrag mit Text-Ende': (s) => { s.expeditions = [{ id: 'e1', missionId: 'm', name: 'n', start: 1, end: 'x', powerUsed: 1 }]; },
+    'Mail-ID mit HTML': (s) => { s.mail.inbox = [{ id: '<i>', at: 1, read: true, choice: null }]; },
+    'Lab-Projekt mit HTML': (s) => { s.lab.running = [{ id: '<i>', startedAt: 1, endsAt: 2 }]; },
+    'Aktie mit Text-Bestand': (s) => { s.stocks = { stk_scrap: '5<script>' }; },
+    'Log-Text als Objekt': (s) => { s.log = [{ text: { html: '<b>' }, time: 1 }]; },
   };
   for (const [name, mutate] of Object.entries(cases)) {
     const s = base();
@@ -92,4 +106,17 @@ test('unbekannte Top-Level-Felder werden verworfen, null in Zahlen wird 0', () =
   assert.ok(!('evil' in clean));
   assert.equal(clean.buildings.intern, 0);
   assert.equal(clean.stats.projectsBuilt, 0);
+});
+
+test('unbekannte verschachtelte Felder werden verworfen (Allowlist auf jeder Ebene)', () => {
+  const s = clientSnapshot(defaultState());
+  s.colonies = [{ id: 'c1', name: 'A', world: 'barren', focus: 'science', level: 2, stability: 100, html: '<img src=x>' }];
+  s.stats.evil = '<script>';
+  s.event = { name: 'X', desc: 'Y', duration: 1, effects: { allMult: 2 }, onclick: 'alert(1)' };
+  assert.equal(validateSave(s), null);
+  const clean = sanitizeSave(s);
+  assert.ok(!('html' in clean.colonies[0]));
+  assert.ok(!('evil' in clean.stats));
+  assert.ok(!('onclick' in clean.event));
+  assert.equal(clean.colonies[0].level, 2);
 });
