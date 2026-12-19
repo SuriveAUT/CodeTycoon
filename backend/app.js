@@ -10,12 +10,17 @@ const chatRoutes = require('./routes/chat');
 const stockRoutes = require('./routes/stocks');
 const communityRoutes = require('./routes/community');
 const { parseTrustProxy } = require('./lib/proxy');
+const { securityHeaders } = require('./lib/securityHeaders');
 
 function createApp(env = process.env) {
   const app = express();
 
   // Client-IP hinter dem Reverse-Proxy (lib/proxy.js) – Grundlage aller IP-Rate-Limits
   app.set('trust proxy', parseTrustProxy(env.TRUST_PROXY, env.NODE_ENV));
+  app.disable('x-powered-by');
+
+  // Sicherheits-Header und CSP für alle Antworten (lib/securityHeaders.js, CT-N6)
+  app.use(securityHeaders(env));
 
   // Gzip all responses (JS: 181KB → ~54KB, CSS: 32KB → ~7KB)
   app.use(compression());
