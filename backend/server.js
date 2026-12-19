@@ -19,22 +19,26 @@ const db = require('./db');
 const app = createApp();
 const PORT = process.env.PORT || 3005;
 
-// Erst wenn alle Tabellen stehen (db.ready): gemeinsame Börse (Kurse aus der DB, Kurs-Ticks) und Community
-// (erstes Open-Source-Projekt, fällige Wochen abschließen, Minuten-Timer)
-db.ready
-  .then(() => { initMarket(); return initCommunity(); })
-  .catch(err => console.error('[Start] Initialisierung fehlgeschlagen:', err));
+// Erst wenn alle Tabellen und Spalten stehen und geprüft sind (db.ready, Fix-Welle 2 Fund 8), nimmt der Server
+// Anfragen an. Schlägt Migration oder Schemaprüfung fehl, beendet er sich mit Code 1 statt halb zu laufen.
+// Danach: gemeinsame Börse (Kurse aus der DB, Kurs-Ticks) und Community (Projekt, Wochenabschluss, Timer).
+db.ready.then(() => {
+  initMarket();
+  initCommunity().catch(err => console.error('[Start] Community-Initialisierung fehlgeschlagen:', err));
 
-// Start Server
-const server = app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log('Dev Tycoon is live on port ' + PORT);
-});
+  });
 
-server.on('error', (err) => {
+  server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
-        console.error(`Port ${PORT} is already in use. Stop the existing process or set a different PORT.`);
-        process.exit(1);
+      console.error(`Port ${PORT} is already in use. Stop the existing process or set a different PORT.`);
+      process.exit(1);
     }
     console.error('Server startup error:', err);
     process.exit(1);
+  });
+}, (err) => {
+  console.error(`FATAL: Datenbank nicht bereit – ${err.message}`);
+  process.exit(1);
 });
