@@ -9,9 +9,13 @@ const gameRoutes = require('./routes/game');
 const chatRoutes = require('./routes/chat');
 const stockRoutes = require('./routes/stocks');
 const communityRoutes = require('./routes/community');
+const { parseTrustProxy } = require('./lib/proxy');
 
 function createApp(env = process.env) {
   const app = express();
+
+  // Client-IP hinter dem Reverse-Proxy (lib/proxy.js) – Grundlage aller IP-Rate-Limits
+  app.set('trust proxy', parseTrustProxy(env.TRUST_PROXY, env.NODE_ENV));
 
   // Gzip all responses (JS: 181KB → ~54KB, CSS: 32KB → ~7KB)
   app.use(compression());

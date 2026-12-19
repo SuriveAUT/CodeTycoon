@@ -5,35 +5,18 @@ const db = require('../db');
 const { isAdminUser } = require('../lib/admin');
 const { signToken } = require('../lib/auth');
 
-// In-memory rate limiter: max 10 auth attempts per 15 minutes per IP
-const authAttempts = new Map();
+const { makeRateLimit } = require('../lib/rateLimit');
+
+// Max. 10 Auth-Versuche je Client-IP in 15 Minuten (Client-IP über trust proxy, CT-N4); zusätzlich je Benutzername,
+// damit ein Angreifer mit vielen IPs nicht unbegrenzt Passwörter für ein Konto durchprobieren kann.
 const RATE_WINDOW_MS = 15 * 60 * 1000;
-const RATE_LIMIT = 10;
-
-function rateLimitAuth(req, res, next) {
-  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
-  const now = Date.now();
-  let record = authAttempts.get(ip);
-  if (!record || now > record.resetAt) {
-    record = { count: 0, resetAt: now + RATE_WINDOW_MS };
-  }
-  record.count++;
-  authAttempts.set(ip, record);
-  if (record.count > RATE_LIMIT) {
-    const retryAfter = Math.ceil((record.resetAt - now) / 1000);
-    res.setHeader('Retry-After', String(retryAfter));
-    return res.status(429).json({ error: 'Zu viele Versuche. Bitte warte kurz.' });
-  }
-  next();
-}
-
-// Clean up stale entries every 30 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, record] of authAttempts.entries()) {
-    if (now > record.resetAt) authAttempts.delete(ip);
-  }
-}, 30 * 60 * 1000).unref();
+const AUTH_MSG = 'Zu viele Versuche. Bitte warte kurz.';
+const rateLimitAuth = makeRateLimit(10, RATE_WINDOW_MS, undefined, AUTH_MSG);
+const usernameKey = (req) => {
+  const name = req.body?.username;
+  return typeof name === 'string' && name ? `user:${name.trim().toLowerCase().slice(0, 60)}` : null;
+};
+const rateLimitAuthUser = makeRateLimit(20, RATE_WINDOW_MS, usernameKey, AUTH_MSG);
 
 const RESERVED_USERNAMES = new Set([
   'admin',
@@ -156,7 +139,7 @@ router.post('/register', rateLimitAuth, async (req, res) => {
   }
 });
 
-router.post('/login', rateLimitAuth, (req, res) => {
+router.post('/login', rateLimitAuth, rateLimitAuthUser, (req, res) => {
   const { username, password } = req.body;
 
   if (!username || !password) {

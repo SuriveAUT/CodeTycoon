@@ -5,6 +5,7 @@ const { censorProfanity, censorChatRows } = require('../lib/profanityFilter');
 const { isAdminUser } = require('../lib/admin');
 const { postSystem: postSystemMessage } = require('../lib/chatSystem');
 const { verifyToken } = require('../lib/auth');
+const { makeRateLimit } = require('../lib/rateLimit');
 
 const MSG_COOLDOWN_MS = 5000;
 const MAX_MSG_LENGTH = 200;
@@ -16,24 +17,8 @@ const MODERATOR_USERNAMES = new Set(
 );
 const CHAT_CLEAR_MESSAGE = 'Chat wurde geleert.';
 
-// 60 reads/min per IP — stops scraping
-const readBuckets = new Map();
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, r] of readBuckets.entries()) {
-    if (now > r.resetAt) readBuckets.delete(ip);
-  }
-}, 60000).unref();
-function limitChatRead(req, res, next) {
-  const ip = req.ip || 'unknown';
-  const now = Date.now();
-  let r = readBuckets.get(ip);
-  if (!r || now > r.resetAt) r = { count: 0, resetAt: now + 60000 };
-  r.count++;
-  readBuckets.set(ip, r);
-  if (r.count > 60) return res.status(429).json({ error: 'Zu viele Anfragen.' });
-  next();
-}
+// 60 reads/min je Client-IP — stops scraping
+const limitChatRead = makeRateLimit(60, 60 * 1000);
 
 const userLastMessage = new Map();
 
