@@ -33,8 +33,9 @@ export async function fetchServerStockPrices() {
     STOCKS.forEach(s => {
       const p = data.prices[s.id];
       const h = data.history?.[s.id];
-      if (p !== undefined) prices[s.id] = p;
-      if (h !== undefined) history[s.id] = h;
+      // Nur endliche, positive Kurse übernehmen (ein NaN vom Server fiele sonst auf den Basispreis zurück)
+      if (typeof p === 'number' && Number.isFinite(p) && p > 0) prices[s.id] = p;
+      if (Array.isArray(h)) history[s.id] = h.filter(v => typeof v === 'number' && Number.isFinite(v) && v > 0);
     });
 
     setState('stockMarket', {
