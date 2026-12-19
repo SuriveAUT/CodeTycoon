@@ -2,8 +2,10 @@
 import {
   state, canAfford, buildingCount, calcNextBuildingCost, calcBuildingCost, maxAffordable, isBuildingUnlocked, unlockReason,
   isTechUnlocked, hasTech, hasProject, hasArtifact, totalBuildings, techCount, projectCount, artifactCount, colonyCount,
-  isProjectRequirementMet, isProjectUnlocked, projectRequirementLabel, getTech, getBuilding, BUY_AMOUNTS, techChapter
+  isProjectRequirementMet, isProjectUnlocked, projectRequirementLabel, getTech, getBuilding, BUY_AMOUNTS, techChapter,
+  ACTIVE_SLOT, canUploadToCloud, isCloudReady
 } from '../store/gameState.js';
+import { listLocalSaves, canAdoptEntry, slotKey, GUEST_SLOT } from '../lib/saveSlots.js';
 import { currentBonuses as bonuses, currentRates as rates, buildingOutputPerSecond, buildingInputPerSecond, clickValue, colonyBaseBonus, MODIFIER_CAP, STARVED_UTILIZATION } from '../store/bonuses.js';
 import {
   nextResearchCost, nextProjectCost, chronicleCost, colonyFoundCost, canFoundColony, colonyUpgradeCost, COLONY_MAX_LEVEL,
@@ -1381,6 +1383,7 @@ const TRADE_STATUS_TEXT = {
   pending: ['muted', 'Lokal gebucht · Kurseinfluss wird an den Server gemeldet …'],
   confirmed: ['good', 'Lokal gebucht · Kurseinfluss vom Server bestätigt.'],
   rejected: ['bad', 'Lokal gebucht · Kurseinfluss vom Server abgelehnt – der gemeinsame Kurs bleibt unverändert.'],
+  unknown: ['warn', 'Lokal gebucht · Bestätigung unbekannt – keine Antwort vom Server, ob der Kurseinfluss verbucht wurde.'],
 };
 function renderTradeStatus() {
   const t = state.stockMarket?.lastTrade;
@@ -1388,7 +1391,7 @@ function renderTradeStatus() {
   const [cls, text] = TRADE_STATUS_TEXT[t.status];
   const stock = STOCKS.find(st => st.id === t.stockId);
   const what = `${fmt(safeNum(t.shares))} × ${escapeHtml(stock?.name || '')} ${t.direction === 'sell' ? 'verkauft' : 'gekauft'}`;
-  const reason = t.status === 'rejected' && t.error ? ` <span class="muted">(${escapeHtml(t.error)})</span>` : '';
+  const reason = (t.status === 'rejected' || t.status === 'unknown') && t.error ? ` <span class="muted">(${escapeHtml(t.error)})</span>` : '';
   return `<section class="panel tight" data-trade-status="${escapeHtml(t.status)}"><p class="small"><strong>Letzter Handel:</strong> ${what}. <span class="${cls}">${escapeHtml(text)}</span>${reason}</p></section>`;
 }
 
@@ -1607,6 +1610,41 @@ function renderLeaderboard() {
   return `<div class="stack" style="gap:4px">${lb.slice(0, 50).map((e, i) => `<div class="lb-row"><span class="rank">#${i + 1}</span><strong class="truncate">${escapeHtml(e.username || '?')}${e.badges > 0 ? ` <span class="badge good" ${tt('Wochen-Abzeichen', 'Gewonnene Kategorien der Wochenwertung (Tab Community).')}>🏅 ${fmt(e.badges)}</span>` : ''}</strong><span class="muted mono small">${fmt(e.xp_earned ?? 0)} XP · ${fmt(e.prestige ?? e.prestige_score ?? 0)} Refactors</span><button class="btn xs" data-action="view-profile" data-id="${escapeHtml(e.username || '')}">Profil</button></div>`).join('')}</div>`;
 }
 
+// Speicherverwaltung (Fix-Welle 4): alle lokalen Stände auf diesem Gerät, mit Export, manuellem Löschen (mit
+// Bestätigung) und – angemeldet – ausdrücklicher Übernahme von Gast-, Alt- oder Sicherungsstand ins Konto
+function localSaveLabel(e) {
+  if (e.kind === 'slot') {
+    if (e.slot === GUEST_SLOT) return 'Gast-Spielstand';
+    return `Konto #${e.userId}${e.userId === AstraforgeAPI.currentUserId() && AstraforgeAPI.username ? ` (${AstraforgeAPI.username})` : ''}`;
+  }
+  if (e.kind === 'legacy') return 'Alter gemeinsamer Spielstand (vor dem Update)';
+  return `Sicherung Konto #${e.userId}${e.username ? ` (${e.username})` : ''}`;
+}
+export function renderLocalSaves() {
+  const entries = listLocalSaves();
+  const activeKey = slotKey(ACTIVE_SLOT);
+  const uploadOk = canUploadToCloud();
+  const rows = entries.map(e => {
+    const active = e.key === activeKey;
+    const adoptable = canAdoptEntry(e, ACTIVE_SLOT);
+    const when = e.lastSave ? new Date(e.lastSave).toLocaleString('de-AT') : '–';
+    const adoptLabel = e.slot === GUEST_SLOT ? 'Gastfortschritt in dieses Konto übernehmen' : 'In dieses Konto übernehmen';
+    return `<div class="lb-row" data-save-key="${escapeHtml(e.key)}">
+      <strong class="truncate">${escapeHtml(localSaveLabel(e))}${active ? ' <span class="badge good">aktiv</span>' : ''}</strong>
+      <span class="muted mono small">${escapeHtml(when)} · ${fmt(e.prestigeCount)} Refactors · ${fmtSec(e.lifetime)}</span>
+      <span class="toggle-row">
+        <button class="btn xs" data-action="save-export" data-key="${escapeHtml(e.key)}">Export</button>
+        ${adoptable ? `<button class="btn xs primary" data-action="save-adopt" data-key="${escapeHtml(e.key)}" ${uploadOk ? '' : 'disabled'} ${tt(adoptLabel, uploadOk ? 'Ersetzt nach Bestätigung den Stand dieses Kontos in der Cloud und auf diesem Gerät. Der bisherige Kontostand wird vorher gesichert.' : 'Geht erst, wenn der Cloud-Stand dieses Kontos geladen ist.')}>${escapeHtml(adoptLabel)}</button>` : ''}
+        ${active ? '' : `<button class="btn xs danger" data-action="save-delete" data-key="${escapeHtml(e.key)}">Löschen</button>`}
+      </span>
+    </div>`;
+  }).join('');
+  return `<section class="panel" data-panel="local-saves">
+      <div class="panel-head"><div><div class="eyebrow">Speicherverwaltung</div><h3>${getIcon('settings')} Lokale Spielstände</h3><div class="sub">Jede Identität hat ihren eigenen Stand auf diesem Gerät. Abmelden löscht nichts; gelöscht wird nur, was du hier ausdrücklich löschst.</div></div></div>
+      ${rows ? `<div class="stack" style="gap:4px">${rows}</div>` : '<p class="muted small">Noch kein lokaler Spielstand.</p>'}
+    </section>`;
+}
+
 function renderAccount() {
   const loggedIn = AstraforgeAPI.isLoggedIn();
   const username = AstraforgeAPI.username || '';
@@ -1615,7 +1653,7 @@ function renderAccount() {
     <div class="grid-2">
       <section class="panel">
         ${loggedIn ? `
-          <div class="panel-head"><div><div class="eyebrow">Cloud</div><h3>${getIcon('account')} ${escapeHtml(username)}</h3><div class="sub">Eingeloggt. Der Spielstand wird alle 30s synchronisiert.</div></div><span class="badge good">Online</span></div>
+          <div class="panel-head"><div><div class="eyebrow">Cloud</div><h3>${getIcon('account')} ${escapeHtml(username)}</h3><div class="sub">${isCloudReady() ? 'Eingeloggt. Der Spielstand wird alle 30s synchronisiert.' : 'Eingeloggt. Der Cloud-Stand ist noch nicht geladen – Hochladen ist gesperrt, lokal wird weiter gespeichert.'}</div></div><span class="badge ${isCloudReady() ? 'good' : 'warn'}" data-cloud-ready="${isCloudReady() ? '1' : '0'}">${isCloudReady() ? 'Online' : 'Nicht geladen'}</span></div>
           ${flagged ? `<div class="notice bad" style="margin-bottom:10px">${getIcon('warning')}<div><strong>Account geflaggt.</strong> ${escapeHtml(AstraforgeAPI.flagReason || 'Kein Grund angegeben.')} – Leaderboard ausgeblendet.</div></div>` : ''}
           <div class="toggle-row">
             <button class="btn primary sm" data-action="force-sync">${getIcon('check')} Jetzt speichern</button>
@@ -1653,6 +1691,7 @@ function renderAccount() {
         </div>
       </section>
     </div>
+    ${renderLocalSaves()}
     <section class="panel">
       <div class="panel-head"><div><div class="eyebrow">Hall of Fame</div><h3>${getIcon('trophy')} Leaderboard</h3><div class="sub">Sortiert nach Refactors, dann Code.</div></div><button class="btn sm" data-action="refresh-lb">Aktualisieren</button></div>
       ${renderLeaderboard()}

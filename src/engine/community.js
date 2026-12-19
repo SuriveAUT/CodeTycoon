@@ -6,7 +6,7 @@ import { state, setState, canAfford, spend, log } from '../store/gameState.js';
 import { currentRates } from '../store/bonuses.js';
 import { LAB_MIN_COST, LAB_MAX_STOCK_SHARE } from '../data/lab.js';
 import { PACKAGE_MINUTES, COMMUNITY_MAX_PENDING, COMMUNITY_MAX_CLAIMED, MILESTONE_BOOST, getPackageType } from '../data/community.js';
-import { setBoost } from './daily.js';
+import { setBoost, BOOST_QUEUE_FULL_TEXT } from './daily.js';
 
 // Kosten eines Pakets: 15 min Bruttoproduktion der Ressource, höchstens die Hälfte des Vorrats, mindestens 100
 // (wie beim Labor). null, solange die Ressource nicht produziert wird.
@@ -71,23 +71,32 @@ export function settleContribution(requestId, outcome) {
 }
 
 // Serverstand übernehmen: fertige Projekte (Bonus), Beteiligung, Abzeichen; neue Meilenstein-Belohnungen einmalig
-// als Boost einreihen. Gibt die neuen Belohnungs-IDs zurück (für Toasts).
+// als Boost einreihen. Gibt die neuen Belohnungs-IDs zurück (für Toasts); `.queueFull` zählt Belohnungen, die wegen
+// voller Boost-Warteschlange noch warten – sie werden nicht als abgeholt markiert und beim nächsten Abgleich erneut
+// versucht (Fix-Welle 4, Fund B2).
 export function applyCommunityState(server) {
-  if (!server) return [];
+  const applied = [];
+  applied.queueFull = 0;
+  if (!server) return applied;
   if (Number.isInteger(server.projectsDone) && server.projectsDone >= 0) setState('community', 'projectsDone', server.projectsDone);
   const me = server.me;
-  if (!me) return [];
+  if (!me) return applied;
   if (me.contributor === true) setState('community', 'contributor', true);
   setState('community', 'packagesTotal', Math.max(state.community.packagesTotal || 0, Math.floor(me.packagesTotal) || 0));
   setState('community', 'badges', Math.max(0, Math.floor(me.badges) || 0));
   const claimed = new Set(state.community.claimed || []);
   const fresh = [...new Set((Array.isArray(me.rewards) ? me.rewards : []).filter(id => typeof id === 'string' && id.length <= 24 && !claimed.has(id)))];
-  fresh.forEach(() => setBoost({ name: MILESTONE_BOOST.name, effects: { ...MILESTONE_BOOST.effects }, duration: MILESTONE_BOOST.duration }));
-  if (fresh.length) {
-    setState('community', 'claimed', [...(state.community.claimed || []), ...fresh].slice(-COMMUNITY_MAX_CLAIMED));
-    log(`🧩 Community-Schub: ${fresh.length} Meilenstein${fresh.length > 1 ? 'e' : ''} im Open-Source-Projekt erreicht.`);
+  for (const id of fresh) {
+    const status = setBoost({ name: MILESTONE_BOOST.name, effects: { ...MILESTONE_BOOST.effects }, duration: MILESTONE_BOOST.duration });
+    if (status === 'queue_full') { applied.queueFull = fresh.length - applied.length; break; }
+    applied.push(id);
   }
-  return fresh;
+  if (applied.length) {
+    setState('community', 'claimed', [...(state.community.claimed || []), ...applied].slice(-COMMUNITY_MAX_CLAIMED));
+    log(`🧩 Community-Schub: ${applied.length} Meilenstein${applied.length > 1 ? 'e' : ''} im Open-Source-Projekt erreicht.`);
+  }
+  if (applied.queueFull) log(`🧩 ${applied.queueFull} Community-Schub wartet: ${BOOST_QUEUE_FULL_TEXT}`);
+  return applied;
 }
 
 // Anfrage-ID für eine Buchung (32 Zeichen, vom Server als Idempotenzschlüssel genutzt)

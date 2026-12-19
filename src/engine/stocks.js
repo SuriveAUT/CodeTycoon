@@ -81,16 +81,16 @@ export function getOwnedShares(stockId) {
 
 // Lokaler Handel und Kurseinfluss sind getrennt (Fix-Welle 3, Fund 7): der Handel wird sofort lokal gebucht, den
 // Kurseinfluss bestätigt erst der Server. state.stockMarket.lastTrade (nicht im Spielstand) zeigt beides im Börsen-Tab,
-// onReport bekommt das Ergebnis der Server-Meldung ({ status: 'local' | 'confirmed' | 'rejected', error? }).
+// onReport bekommt das Ergebnis der Server-Meldung ({ status: 'local' | 'confirmed' | 'rejected' | 'unknown', error? }).
 let tradeSeq = 0;
 function reportTrade(stockId, shares, direction, onReport) {
   const seq = ++tradeSeq;
   const base = { seq, stockId, shares, direction, at: Date.now() };
   setState('stockMarket', 'lastTrade', { ...base, status: AstraforgeAPI.isLoggedIn() ? 'pending' : 'local' });
   return Promise.resolve(AstraforgeAPI.recordStockTrade(stockId, shares, direction))
-    .catch(err => ({ status: 'rejected', error: err?.message || String(err) }))
+    .catch(err => ({ status: 'unknown', error: err?.message || String(err) }))
     .then(result => {
-      const report = { status: result?.status || 'rejected', error: result?.error || '' };
+      const report = { status: result?.status || 'unknown', error: result?.error || '' };
       // Ältere Meldungen überschreiben die Anzeige eines neueren Handels nicht
       if (state.stockMarket?.lastTrade?.seq === seq) setState('stockMarket', 'lastTrade', { ...base, ...report });
       if (typeof onReport === 'function') onReport({ ...base, ...report });

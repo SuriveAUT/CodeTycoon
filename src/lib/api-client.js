@@ -280,14 +280,18 @@ export const AstraforgeAPI = {
 
     // Gemeinsame Börse: Handel melden, damit er den nächsten Kurs-Tick beeinflusst (Fix-Welle 3, Fund 7).
     // Wirft nie. { status: 'local' } = Gast, nur lokal; 'confirmed' = Server hat den Kurseinfluss angenommen;
-    // 'rejected' = Server hat abgelehnt (Limit, Depot, Netz) – der lokale Handel bleibt, der Kurs aber unbeeinflusst.
+    // 'rejected' = Server hat mit einem HTTP-Fehler geantwortet (Limit, Depot) – der lokale Handel bleibt, der Kurs aber
+    // unbeeinflusst; 'unknown' = keine Antwort (Netz, Zeitüberschreitung): ob der Server den Handel verbucht hat, ist
+    // offen (Fix-Welle 4, Fund B3).
     async recordStockTrade(stockId, shares, direction) {
         if (!this.token) return { status: 'local' };
         try {
             await this._request('/stocks/trade', 'POST', { stockId, shares, direction });
             return { status: 'confirmed' };
         } catch (err) {
-            return { status: 'rejected', error: err?.message || 'Server nicht erreichbar.', httpStatus: err?.status || 0 };
+            const httpStatus = Number(err?.status) || 0;
+            if (!httpStatus) return { status: 'unknown', error: 'Keine Antwort vom Server – ob der Kurseinfluss verbucht wurde, ist unbekannt.', httpStatus: 0 };
+            return { status: 'rejected', error: err?.message || 'Vom Server abgelehnt.', httpStatus };
         }
     },
 };

@@ -18,12 +18,12 @@ import { MANDATES, MANDATE_STEPS } from '../data/mandates.js';
 import { getMail } from '../data/mails.js';
 import { CODE_LEVELS, getCodeTask } from '../data/codeTasks.js';
 import { emitToast } from '../lib/toast.js';
+import { createSaveSession } from '../lib/saveSession.js';
 // Gemeinsame Grenzen mit der Server-Validierung (backend/lib/saveValidation.js, Fix-Welle 3 Fund 8)
 import SHARED_LIMITS from '../../backend/lib/sharedLimits.json' with { type: 'json' };
 
 export const BOOST_QUEUE_MAX = SHARED_LIMITS.BOOST_QUEUE_MAX;
 
-export const SAVE_KEY = 'dev-tycoon-save-v1';
 export const BUY_AMOUNTS = [1, 10, 100, 'max'];
 // Kennungen im Spielstand (wie backend/lib/saveValidation.js ID_PATTERN)
 const SAFE_ID = /^[A-Za-z0-9_:.\-]{1,64}$/;
@@ -577,21 +577,21 @@ function safeStorage() {
   try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; }
 }
 
+// ── Lokale Spielstände pro Identität (Fix-Welle 4, lib/saveSession.js) ──
+// Die Identität (Konto aus dem Token oder Gast) steht beim Laden der Seite fest. Login und Logout laden neu, daher
+// schreibt jeder Speicheraufruf dieses Seitenaufrufs – auch aus visibilitychange/beforeunload – nur in den Schlüssel
+// dieser Identität. Hochladen ist erst nach erfolgreichem, zur Konto-ID passendem Cloud-Load freigegeben.
+export const saveSession = createSaveSession({ api: AstraforgeAPI });
+export const ACTIVE_SLOT = saveSession.slot;
+
 function loadState() {
-  const storage = safeStorage();
-  if (!storage) return null;
+  const raw = saveSession.readLocal();
+  if (!raw) return null;
   try {
-    const raw = storage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return normalizeState(parsed);
+    return normalizeState(raw);
   } catch (e) {
     console.warn('Could not load save', e);
-    try {
-      const raw = storage.getItem(SAVE_KEY);
-      if (raw) storage.setItem(`${SAVE_KEY}.corrupt.${Date.now()}`, raw);
-    } catch (_) { /* ignore */ }
+    try { safeStorage()?.setItem(`${saveSession.key}.corrupt.${Date.now()}`, JSON.stringify(raw)); } catch (_) { /* ignore */ }
     return null;
   }
 }
@@ -603,27 +603,6 @@ initial.cache = { leaderboard: null, bonuses: null, rates: {} };
 
 export const [state, setState] = createStore(initial);
 
-let lastCloudSync = 0;
-
-// Sync-Sperre (Fix-Welle 3, Fund 3): Solange der Spieler über einen Konflikt zwischen lokaler Sicherung und
-// Cloud-Stand entscheidet, darf weder der Autosave noch ein anderer Pfad den Cloud-Stand überschreiben.
-// Zähler statt Flag, damit verschachtelte Sperren (Login + Konfliktdialog) sauber freigegeben werden.
-let cloudSyncLocks = 0;
-
-export function lockCloudSync() {
-  cloudSyncLocks++;
-  let released = false;
-  return function unlockCloudSync() {
-    if (released) return;
-    released = true;
-    cloudSyncLocks = Math.max(0, cloudSyncLocks - 1);
-  };
-}
-
-export function isCloudSyncLocked() {
-  return cloudSyncLocks > 0;
-}
-
 export function snapshotState() {
   const snapshot = JSON.parse(JSON.stringify(state));
   delete snapshot.stockMarket;
@@ -631,48 +610,51 @@ export function snapshotState() {
   return snapshot;
 }
 
-// Gibt zurück, ob der lokale Stand bestätigt geschrieben wurde (Fix-Welle 3, Fund 4): Speicher voll oder gesperrt
-// liefert false statt den Fehler zu verschlucken. Die Cloud-Synchronisation läuft davon unabhängig im Hintergrund.
+function onBackgroundUploadError(e) {
+  console.warn('Cloud sync error:', e);
+  // Server lehnt Saves eines veralteten Tabs ab (neueres Save-Format in der Cloud)
+  if (/neu laden/.test(e?.message || '')) emitToast(e.message, 'bad');
+}
+
+// Gibt zurück, ob der lokale Stand bestätigt geschrieben wurde: Speicher voll oder gesperrt liefert false, ebenso
+// ein angehaltenes Speichern (Alles löschen). Der Cloud-Upload läuft davon unabhängig im Hintergrund, nur freigegeben.
 export function saveState() {
+  if (saveSession.isSuspended()) return false;
   let localOk = false;
   try {
     setState('stats', 'lastSave', Date.now());
     const snapshot = snapshotState();
-    const storage = safeStorage();
-    if (storage) {
-      const raw = JSON.stringify(snapshot);
-      try {
-        storage.setItem(SAVE_KEY, raw);
-        localOk = storage.getItem(SAVE_KEY) === raw;
-      } catch (e) {
-        console.warn('Could not save locally', e);
-      }
-    }
-    if (AstraforgeAPI.isLoggedIn() && !isCloudSyncLocked()) {
-      const now = Date.now();
-      if (now - lastCloudSync > 30000) {
-        AstraforgeAPI.saveGame(snapshot).catch(e => {
-          console.warn('Cloud sync error:', e);
-          // Server lehnt Saves eines veralteten Tabs ab (neueres Save-Format in der Cloud)
-          if (/neu laden/.test(e?.message || '')) emitToast(e.message, 'bad');
-        });
-        lastCloudSync = now;
-      }
-    }
+    localOk = saveSession.writeLocal(snapshot);
+    if (!localOk) console.warn('Could not save locally');
+    saveSession.maybeUpload(snapshot, onBackgroundUploadError);
   } catch (e) {
     console.warn('Could not save', e);
   }
   return localOk;
 }
 
-// bypassLock nur für den Upload, den der Spieler im Konfliktdialog ausdrücklich gewählt hat
-export function forceCloudSync({ bypassLock = false } = {}) {
-  if (!AstraforgeAPI.isLoggedIn()) return Promise.resolve();
-  if (isCloudSyncLocked() && !bypassLock) {
-    return Promise.reject(new Error('Cloud-Sync ist gesperrt, bis du über den lokalen Spielstand entschieden hast.'));
-  }
-  return AstraforgeAPI.saveGame(snapshotState()).then(() => { lastCloudSync = Date.now(); });
+// Ausdrücklicher Upload. Lehnt ab (statt still zu „gelingen“), wenn kein Token da ist, das Token zu einem anderen
+// Konto gehört oder der Cloud-Stand in dieser Sitzung nicht geladen wurde.
+export function forceCloudSync() {
+  return saveSession.upload(snapshotState());
 }
+
+// Bestimmten Stand hochladen (Übernahme eines Gast- oder Altstands). Gleiche Freigabe wie forceCloudSync.
+export function uploadSave(save) {
+  return saveSession.upload(save);
+}
+
+// Cloud-Stand laden und abgleichen (siehe saveSession.reconcile)
+export function reconcileCloud(apply, opts = {}) {
+  return saveSession.reconcile(apply, opts);
+}
+
+export function canUploadToCloud() { return saveSession.canUpload(); }
+export function isCloudReady() { return saveSession.isCloudReady(); }
+export function sessionEnded() { return saveSession.sessionEnded(); }
+// Vor einem Reload, der den aktiven Stand bewusst verwirft
+export function suspendSaving() { saveSession.suspend(); }
+export function savingSuspended() { return saveSession.isSuspended(); }
 
 // --- Helpers ---
 export function totalBuildings(s = state) { return BUILDINGS.reduce((acc, b) => acc + (s.buildings[b.id] || 0), 0); }

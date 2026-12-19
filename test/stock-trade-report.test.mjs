@@ -71,3 +71,19 @@ test('Während die Meldung läuft, steht der Handel als „wird gemeldet“ da (
   release();
   assert.equal((await done).status, 'confirmed');
 });
+
+// Fix-Welle 4, Fund B3: keine Antwort (Netz, Zeitüberschreitung) heißt „Bestätigung unbekannt“, nicht „abgelehnt“
+test('Netzfehler bei der Kursmeldung: Status „unbekannt“ statt „abgelehnt“', async () => {
+  marketReady();
+  AstraforgeAPI.token = 'tok';
+  AstraforgeAPI._request = async () => { throw new TypeError('fetch failed'); };
+  const direct = await AstraforgeAPI.recordStockTrade('stk_scrap', 1, 'buy');
+  assert.equal(direct.status, 'unknown');
+  assert.equal(direct.httpStatus, 0);
+  const report = await new Promise((resolve) => assert.equal(buyStock('stk_scrap', 1, resolve), true));
+  assert.equal(report.status, 'unknown');
+  const html = renderTabContent();
+  assert.match(html, /data-trade-status="unknown"/);
+  assert.match(html, /Bestätigung unbekannt/);
+  assert.doesNotMatch(html, /abgelehnt/);
+});
