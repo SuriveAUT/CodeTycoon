@@ -1,11 +1,13 @@
 // Sicherheits-Header und Content-Security-Policy (CT-N6).
 //
 // Die UI entsteht über innerHTML; die CSP ist die zweite Verteidigungslinie gegen XSS (CT-N1): keine Inline-Skripte,
-// keine Inline-Event-Handler, kein eval im Hauptdokument, Skripte nur von der eigenen Origin und für Pyodide von
-// jsDelivr. Inline-Styles bleiben erlaubt (style="…" wird überall genutzt, führt keinen Code aus).
+// keine Inline-Event-Handler, kein eval und kein WebAssembly im Hauptdokument, Skripte und fetch nur zur eigenen
+// Origin. Inline-Styles bleiben erlaubt (style="…" wird überall genutzt, führt keinen Code aus).
 //
 // Der Python-Worker (assets/pyWorker-*.js) bekommt eine eigene CSP: Pyodide braucht WebAssembly und lädt Pakete von
-// jsDelivr. Der Worker hat weder DOM noch localStorage (kein Token), daher ist 'unsafe-eval' dort vertretbar.
+// jsDelivr. Ein Worker gilt nach seiner eigenen, mit dem Worker-Skript gelieferten CSP. Deshalb stehen jsDelivr und
+// 'wasm-unsafe-eval' nur dort (Fix-Welle 2, Fund 11; headless geprüft: der Worker lädt Pyodide und führt Code aus).
+// Der Worker hat weder DOM noch localStorage (kein Token), daher ist 'unsafe-eval' dort vertretbar.
 //
 // CSP_MODE: enforce (Standard) | report-only (nur melden, Notfall-Schalter) | off
 // CSP_CONNECT_SRC: zusätzliche Ziele für fetch, z. B. eine externe API (VITE_API_BASE_URL), durch Leerzeichen getrennt
@@ -15,11 +17,11 @@ function buildCsp(env = process.env) {
   const extraConnect = String(env.CSP_CONNECT_SRC || '').split(/\s+/).filter(Boolean);
   const directives = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", PYODIDE_ORIGIN, "'wasm-unsafe-eval'"],
+    'script-src': ["'self'"],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:'],
-    'connect-src': ["'self'", PYODIDE_ORIGIN, ...extraConnect],
+    'connect-src': ["'self'", ...extraConnect],
     'worker-src': ["'self'"],
     'manifest-src': ["'self'"],
     'object-src': ["'none'"],

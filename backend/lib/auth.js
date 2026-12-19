@@ -23,6 +23,23 @@ const DEV_ENVS = new Set(['development', 'test']);
 
 let cachedSecret = null;
 
+// Fix-Welle 2, Fund 11: triviale Schlüssel erkennen (lang, aber erratbar). Zufällige Hex-/Base64-Werte haben bei
+// 32+ Zeichen deutlich mehr als 10 verschiedene Zeichen und kein kurzes Wiederholungsmuster.
+const MIN_DISTINCT_CHARS = 10;
+const MAX_REPEAT_PERIOD = 16;
+function trivialSecretReason(secret) {
+  const distinct = new Set(secret).size;
+  if (distinct < MIN_DISTINCT_CHARS) return `nur ${distinct} verschiedene Zeichen`;
+  for (let period = 1; period <= MAX_REPEAT_PERIOD && period * 2 <= secret.length; period++) {
+    let repeats = true;
+    for (let i = period; i < secret.length; i++) {
+      if (secret[i] !== secret[i - period]) { repeats = false; break; }
+    }
+    if (repeats) return `wiederholt ein Muster aus ${period} Zeichen`;
+  }
+  return null;
+}
+
 function isDevEnvironment(env = process.env) {
   return DEV_ENVS.has(String(env.NODE_ENV || '').trim());
 }
@@ -34,8 +51,15 @@ function resolveJwtSecret(env = process.env) {
     if (KNOWN_PLACEHOLDERS.has(configured)) {
       throw new Error('JWT_SECRET ist ein öffentlich bekannter Platzhalter. Bitte einen eigenen zufälligen Wert setzen.');
     }
+    if (configured.trim() !== configured) {
+      throw new Error('JWT_SECRET beginnt oder endet mit Leerzeichen/Zeilenumbruch. Bitte den Wert ohne Leerraum setzen.');
+    }
     if (configured.length < MIN_SECRET_LENGTH) {
       throw new Error(`JWT_SECRET ist zu kurz (${configured.length} Zeichen, mindestens ${MIN_SECRET_LENGTH}).`);
+    }
+    const weakness = trivialSecretReason(configured);
+    if (weakness) {
+      throw new Error(`JWT_SECRET ist zu einfach (${weakness}). Bitte z. B. mit "openssl rand -hex 32" erzeugen.`);
     }
     return { secret: configured, source: 'env' };
   }

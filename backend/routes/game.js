@@ -82,6 +82,16 @@ function runAntiCheatChecks(gameData, row, serverNow) {
     }
   }
 
+  // 4. XP ohne Refactor (Fix-Welle 2, Fund 11): stats.xpEarned steigt im Spiel nur in doPrestigeReset, zusammen mit
+  //    prestigeCount + 1. Steigen die XP gegenüber dem letzten Server-Stand ohne neuen Refactor, ist der Wert
+  //    gesetzt. Nur mit vorhandenem Server-Wert (Alt-Saves ohne xp_earned werden beim ersten Save migriert).
+  const prevXp = Number(row.xp_earned || 0);
+  const newXp = Number(gameData.stats?.xpEarned);
+  if (serverLastSave > 0 && prevXp > 0 && Number.isFinite(newXp) && newPrestige <= prevPrestige
+      && newXp > prevXp * (1 + 1e-9) + 1) {
+    flags.push(`XP ohne Refactor: ${prevXp} → ${newXp} bei ${newPrestige} Refactors`);
+  }
+
   return flags;
 }
 
@@ -106,7 +116,7 @@ router.post('/save', authenticateToken, limitSave, (req, res) => {
     return res.status(413).json({ error: 'Save-Datei zu groß.' });
 
   // Fetch current row for anti-cheat comparison
-  db.get('SELECT username, server_last_save_at, prestige_score, flagged, flag_reason, save_version FROM users WHERE id = ?', [userId], (err, row) => {
+  db.get('SELECT username, server_last_save_at, prestige_score, xp_earned, flagged, flag_reason, save_version FROM users WHERE id = ?', [userId], (err, row) => {
     if (err) return res.status(500).json({ error: 'DB error' });
     if (!row) return res.status(404).json({ error: 'User nicht gefunden.' });
 

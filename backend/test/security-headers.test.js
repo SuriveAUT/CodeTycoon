@@ -39,6 +39,13 @@ test('Python-Worker bekommt eigene CSP mit WebAssembly, Hauptdokument nicht', as
   assert.ok(csp['script-src'].includes('https://cdn.jsdelivr.net'));
   const doc = parse((await ctx.api('GET', '/assets/index-abc123.js')).headers.get('content-security-policy'));
   assert.ok(!doc['script-src'].includes("'unsafe-eval'"));
+  // Fix-Welle 2, Fund 11: CDN und WebAssembly nur im Worker, nicht im Hauptdokument
+  const page = parse((await ctx.api('GET', '/')).headers.get('content-security-policy'));
+  for (const directive of ['script-src', 'connect-src']) {
+    assert.ok(!page[directive].includes('https://cdn.jsdelivr.net'), `jsDelivr in ${directive} des Dokuments`);
+  }
+  assert.ok(!page['script-src'].includes("'wasm-unsafe-eval'"), 'wasm-unsafe-eval im Dokument');
+  assert.deepEqual(page['script-src'], ["'self'"]);
 });
 
 test('CSP_MODE report-only / off, unbekannter Modus wirft', () => {
@@ -51,5 +58,5 @@ test('CSP_MODE report-only / off, unbekannter Modus wirft', () => {
   assert.equal(headersFor({ CSP_MODE: 'off' })['Content-Security-Policy'], undefined);
   assert.equal(headersFor({ CSP_MODE: 'off' })['X-Frame-Options'], 'DENY');
   assert.throws(() => securityHeaders({ CSP_MODE: 'lax' }), /unbekannt/);
-  assert.match(headersFor({ CSP_CONNECT_SRC: 'https://api.example.org' })['Content-Security-Policy'], /connect-src 'self' https:\/\/cdn\.jsdelivr\.net https:\/\/api\.example\.org/);
+  assert.match(headersFor({ CSP_CONNECT_SRC: 'https://api.example.org' })['Content-Security-Policy'], /connect-src 'self' https:\/\/api\.example\.org/);
 });

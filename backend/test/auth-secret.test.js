@@ -19,8 +19,29 @@ test('ohne JWT_SECRET und ohne NODE_ENV: ebenfalls Fehler (nur development/test 
 });
 
 test('zu kurzer Schlüssel wird abgewiesen', () => {
-  assert.throws(() => resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(MIN_SECRET_LENGTH - 1) }), /zu kurz/);
-  assert.equal(resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(MIN_SECRET_LENGTH) }).source, 'env');
+  const good = require('crypto').randomBytes(16).toString('hex'); // 32 Hex-Zeichen
+  assert.throws(() => resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: good.slice(0, MIN_SECRET_LENGTH - 1) }), /zu kurz/);
+  assert.equal(resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: good }).source, 'env');
+});
+
+test('triviale oder mit Leerraum gesetzte Schlüssel werden abgewiesen (Fix-Welle 2, Fund 11)', () => {
+  const good = require('crypto').randomBytes(32).toString('base64');
+  const weak = {
+    'nur Leerzeichen': ' '.repeat(40),
+    'Zeilenumbruch am Ende': `${good}\n`,
+    'Leerzeichen vorn': ` ${good}`,
+    'ein Zeichen': 'x'.repeat(MIN_SECRET_LENGTH),
+    'wenige Zeichen': 'abababababcdcdcdcdcdabababababcdcdcd',
+    'Muster': '0123456789'.repeat(4),
+    'Muster lang': 'abcdefghijklmnop'.repeat(3),
+  };
+  for (const [label, JWT_SECRET] of Object.entries(weak)) {
+    assert.throws(() => resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET }), /Leerraum|zu einfach|zu kurz/, label);
+  }
+  assert.equal(resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: good }).source, 'env');
+  // lange Passphrase mit Leerzeichen innen bleibt erlaubt
+  assert.equal(resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: 'Kaffee Tastatur Mondlicht Brücke 2026 Zebra' }).source, 'env');
+  assert.equal(resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: require('crypto').randomBytes(32).toString('hex') }).source, 'env');
 });
 
 test('bekannte Platzhalter werden nie akzeptiert, auch nicht in Entwicklung', () => {
